@@ -2,6 +2,11 @@
 
 Changelog of the whole project. Entries by date, each line names the part with its new version. The details are listed in the changelogs of the [API](carbon-footprint-api/CHANGELOG.md) and the [user interface](carbon-footprint-ui/CHANGELOG.md).
 
+## 2026-11-24
+
+- UI 1.8.3: Shells without display name are shown with their idShort instead of the long id (e.g. Festo shells in Compare and the asset list)
+- UI 1.8.2: Components: the Sankey diagram "Component Distribution of the Carbon Footprint" is shown again; it read its colours from daisyUI 4 variables that no longer exist since the update to daisyUI 5 and failed on loading
+
 ## 2026-11-22
 
 - UI 1.8.1: Collapsed navigation of the single asset view: long labels such as "Components" break with a hyphen instead of reaching into the content

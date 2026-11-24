@@ -15,8 +15,22 @@ const props = defineProps<{ carbonTree: CarbonTree }>()
 const visualizationContainer = ref<HTMLDivElement>();
 const carbonSankey = ref<CarbonSankey>();
 
+/**
+ * Theme colour from a daisyUI 5 variable (e.g. --color-primary holds a complete colour like "oklch(45% 0.24 277)").
+ * Falls back to a neutral grey if the variable is missing, so the diagram is always drawn.
+ */
 function getColor(cssVariable: string) {
-  return new Color(`oklch(${window.getComputedStyle(visualizationContainer.value!).getPropertyValue(cssVariable)})`);
+  const value = window.getComputedStyle(visualizationContainer.value!).getPropertyValue(cssVariable).trim();
+  try {
+    return new Color(value);
+  } catch {
+    // daisyUI 4 stored only the components ("45% 0.24 277"), older themes may still do so
+    try {
+      return new Color(`oklch(${value})`);
+    } catch {
+      return new Color("oklch(60% 0 0)");
+    }
+  }
 }
 
 /**
@@ -25,9 +39,9 @@ function getColor(cssVariable: string) {
 watch(() => visualizationContainer.value, () => {
   if (visualizationContainer.value && props.carbonTree) {
     carbonSankey.value = new CarbonSankey(visualizationContainer.value!, props.carbonTree, {
-      nodeLabelPrimary: toD3Color(getColor("--p")),
-      nodeLabelSecondary: toD3Color(getColor("--s")),
-      defaultNode: toD3Color(getColor("--b3").set({ l: l => l * .6 })),
+      nodeLabelPrimary: toD3Color(getColor("--color-primary")),
+      nodeLabelSecondary: toD3Color(getColor("--color-secondary")),
+      defaultNode: toD3Color(getColor("--color-base-300").set({ l: l => l * .6 })),
       transportLink: rgb(...c("tcf")),
       productLink: rgb(...c("pcf"))
     })

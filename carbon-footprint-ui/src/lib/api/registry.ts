@@ -22,7 +22,8 @@ export function toDescriptionSmall(info: ShellDescriptor | Shell): ShellDescript
     (info as ShellDescriptor).specificAssetIds?.map(i => i.value)
     || (info as Shell).assetInformation.specificAssetIds?.map(i => i.value))
   return {
-    name: lang(info.displayName) || info.id,
+    // Without display name the idShort is more readable than the (often URL-like) id
+    name: lang(info.displayName) || info.idShort || info.id,
     globalAssetId,
     specificAssetIds,
     id: info.id,

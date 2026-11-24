@@ -2,6 +2,14 @@
 
 Changes of the DPPviewer user interface, newest version first. Versions follow [Semantic Versioning](https://semver.org/), see the [README](README.md#versioning).
 
+## 1.8.3 – 2026-11-24
+
+- Shells without display name are shown with their idShort instead of the long id (e.g. Festo shells in Compare and the asset list)
+
+## 1.8.2 – 2026-11-24
+
+- Components: the Sankey diagram "Component Distribution of the Carbon Footprint" is shown again; it read its colours from daisyUI 4 variables that no longer exist since the update to daisyUI 5 and failed on loading
+
 ## 1.8.1 – 2026-11-22
 
 - Collapsed navigation of the single asset view: long labels such as "Components" break with a hyphen instead of reaching into the content
