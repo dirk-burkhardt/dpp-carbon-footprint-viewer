@@ -30,7 +30,9 @@ geocoding_url=${GEOCODING_URL:-$DEFAULT_GEOCODING_URL}
     printf '  "preferSubmodelRepository": "%s",\n' "$(json_escape "${PREFER_SUBMODELS_REPOSITORY:-}")"
     printf '  "mapTileUrl": "%s",\n' "$(json_escape "${MAP_TILE_URL:-}")"
     printf '  "mapAttribution": "%s",\n' "$(json_escape "${MAP_ATTRIBUTION:-}")"
-    printf '  "geocodingUrl": "%s"\n' "$(json_escape "${GEOCODING_URL:-}")"
+    printf '  "geocodingUrl": "%s",\n' "$(json_escape "${GEOCODING_URL:-}")"
+    printf '  "imprintUrl": "%s",\n' "$(json_escape "${IMPRINT_URL:-}")"
+    printf '  "privacyUrl": "%s"\n' "$(json_escape "${PRIVACY_URL:-}")"
     printf '}\n'
 } > /tmp/runtime/config.json
 

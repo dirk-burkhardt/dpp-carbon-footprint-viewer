@@ -34,13 +34,23 @@
       </tr>
     </tbody>
   </table>
+    <p class="flex flex-wrap gap-x-6 gap-y-1">
+      <a v-if="apiConfig.imprintUrl" :href="apiConfig.imprintUrl" target="_blank" rel="noopener noreferrer">Imprint</a>
+      <a v-if="apiConfig.privacyUrl" :href="apiConfig.privacyUrl" target="_blank" rel="noopener noreferrer">Privacy policy</a>
+      <a href="#" @click.prevent="openConsentDialog">Privacy settings</a>
+      <a :href="router.resolve({ name: 'licenses' }).href" target="_blank">Third-party licenses</a>
+    </p>
 </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import apiConfig from '@/lib/apiConfig'
+import { openConsentDialog } from '@/lib/consent'
 import { type ApiStatus, fetchApiStatus, isCompatibleApi, requiredApiMajor, uiVersion } from '@/lib/version'
 
+const router = useRouter()
 const apiStatus = ref<ApiStatus | null | undefined>(undefined)
 
 onMounted(async () => {

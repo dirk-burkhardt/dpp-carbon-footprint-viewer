@@ -5,6 +5,7 @@
  * das Zwischenspeichern von Ergebnissen. Beides ist hier umgesetzt: Anfragen laufen nacheinander mit
  * Mindestabstand, Ergebnisse (auch "nicht gefunden") werden im localStorage gespeichert.
  */
+import { externalServicesAllowed } from '@/lib/consent'
 import apiConfig from '@/lib/apiConfig'
 import { getLocalStorage, setLocalStorage } from '@/lib/storage'
 
@@ -115,7 +116,7 @@ async function lookup(query: AddressQuery): Promise<LatLng | null> {
  * Koordinaten zu einer Adresse oder undefined, wenn sie nicht gefunden wurde oder Geocoding abgeschaltet ist.
  */
 export function geocode(query: AddressQuery): Promise<LatLng | undefined> {
-  if (!apiConfig.geocodingUrl) {
+  if (!apiConfig.geocodingUrl || !externalServicesAllowed.value) {
     return Promise.resolve(undefined)
   }
   const key = cacheKey(query)

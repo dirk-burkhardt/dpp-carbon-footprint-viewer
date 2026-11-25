@@ -4,6 +4,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
+import thirdPartyLicenses from './scripts/third-party-licenses'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -17,7 +18,8 @@ export default defineConfig(({ mode }) => {
     define: {
       __APP_VERSION__: JSON.stringify(version)
     },
-    plugins: [vue(), tailwindcss()],
+    // vue only re-exports @vue/* and is removed by tree shaking; Tailwind and daisyUI end up as generated CSS
+    plugins: [vue(), tailwindcss(), thirdPartyLicenses(['vue', 'tailwindcss', '@tailwindcss/typography', 'daisyui'])],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))

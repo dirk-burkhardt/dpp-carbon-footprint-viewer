@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_MAP_TILE_URL?: string
   readonly VITE_MAP_ATTRIBUTION?: string
   readonly VITE_GEOCODING_URL?: string
+  readonly VITE_IMPRINT_URL?: string
+  readonly VITE_PRIVACY_URL?: string
 }
 
 interface ImportMeta {

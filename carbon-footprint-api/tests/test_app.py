@@ -373,3 +373,13 @@ def test_external_downloads_expire_and_are_loaded_again():
         assert second[0]["id"] == "urn:ttl:2"
 
     anyio.run(scenario)
+
+
+def test_licenses_lists_runtime_dependencies_and_data_sources(client):
+    data = client.get("/api/licenses").json()
+    names = {package["name"].lower() for package in data["packages"]}
+    assert {"fastapi", "pydantic", "lxml", "uvicorn"} <= names
+    assert "pytest" not in names and "carbon-footprint-api" not in names
+    assert all(package["license"] for package in data["packages"])
+    assert any(package["texts"] for package in data["packages"] if package["name"].lower() == "fastapi")
+    assert any("DESNZ" in source["publisher"] for source in data["dataSources"])

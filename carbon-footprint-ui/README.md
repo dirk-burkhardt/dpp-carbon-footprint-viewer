@@ -48,6 +48,7 @@ Default values are in `.env` and are set at build time. At runtime they can be o
 | `mapTileUrl` | `VITE_MAP_TILE_URL` | OpenStreetMap tiles |
 | `mapAttribution` | `VITE_MAP_ATTRIBUTION` | © OpenStreetMap |
 | `geocodingUrl` | `VITE_GEOCODING_URL` | `https://nominatim.openstreetmap.org` (empty = off) |
+| `imprintUrl`, `privacyUrl` | `VITE_IMPRINT_URL`, `VITE_PRIVACY_URL` | empty (link hidden) |
 
 ### Maps and address search
 
@@ -55,6 +56,7 @@ Maps use Leaflet with OpenStreetMap tiles; addresses are converted into coordina
 request per second, results are kept in the browser for 30 days). The public OpenStreetMap servers are only meant
 for low load and require the attribution that Leaflet shows in the map. For productive use with many users, enter
 your own tile and Nominatim servers. Geocoding sends address data of the displayed assets to the geocoding service.
+Both are only used after consent in the privacy dialog (`src/lib/consent.ts`); on `localhost` the dialog is skipped.
 
 ## Versioning
 
@@ -72,7 +74,7 @@ version and updates the changelogs. `npm run build` fails if version and changel
 The `Dockerfile` builds the user interface and serves it with nginx (without root privileges, read-only file
 system). nginx forwards `/api` to the API and creates the runtime configuration (`/config.json`) and the Content
 Security Policy on startup from the environment variables `API_UPSTREAM`, `MAP_TILE_URL`, `MAP_ATTRIBUTION`,
-`GEOCODING_URL`, `UPLOAD_MAX_MB` as well as `ASSET_ADMINISTRATION_SHELL_*_URL` and `PREFER_SUBMODELS_REPOSITORY`. It
+`GEOCODING_URL`, `IMPRINT_URL`, `PRIVACY_URL`, `UPLOAD_MAX_MB` as well as `ASSET_ADMINISTRATION_SHELL_*_URL` and `PREFER_SUBMODELS_REPOSITORY`. It
 is started together with the API through `docker-compose.yml` in the project folder, see
 [Quick start (Docker, local)](../README.md#quick-start-docker-local).
 

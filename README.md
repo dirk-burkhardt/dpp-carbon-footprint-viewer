@@ -51,6 +51,7 @@ Settings in `.env` (all optional, see the comments in `.env.example`):
 | `UPLOAD_MAX_MB` | `25` | Maximum size of an uploaded file in MB |
 | `UPLOAD_TTL_HOURS` | `3` | Hours after which uploaded files and files loaded from links are discarded (uploads at the latest on a restart of the API) |
 | `MAP_TILE_URL`, `MAP_ATTRIBUTION`, `GEOCODING_URL` | empty | Map tiles and address search, empty = OpenStreetMap/Nominatim, `GEOCODING_URL=off` disables the address search |
+| `IMPRINT_URL`, `PRIVACY_URL` | empty | Links to imprint and privacy policy in the info dialog and the consent dialog, empty = link hidden |
 
 Available in the browser (with the default port 5001):
 
@@ -125,6 +126,25 @@ python tools/check_idta_templates.py              # report with structure compar
 python tools/check_idta_templates.py --accept     # after adapting the parsers: accept the new versions
 python tools/check_idta_templates.py --fixtures   # download the test data (all templates) again
 ```
+
+## Privacy and third-party licenses
+
+Before maps or the address search contact third-party servers, the user interface asks for consent (not on
+`localhost` and `127.0.0.1`). Settings stay in the local storage of the browser and are always allowed. Whether the
+dialog still covers everything the code stores or requests is checked by:
+
+```bash
+python tools/check_privacy.py    # exit code 1 for new storage keys or external servers
+```
+
+It compares the code with `carbon-footprint-ui/privacy-inventory.json`. After a change in substance, adapt the
+dialog and the privacy policy, raise `CONSENT_VERSION` in `src/lib/consent.ts` (all visitors are asked again) and
+update the inventory.
+
+The page *Third-party licenses* (link in the info dialog) lists the libraries with version, license and license
+texts. The list of the user interface is created on every build from the packages contained in the bundle
+(`scripts/third-party-licenses.ts`), the list of the API at runtime from the installed packages
+(`GET /api/licenses`), together with the data sources of the estimates. Both are therefore always up to date.
 
 ## License
 

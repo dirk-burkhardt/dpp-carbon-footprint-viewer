@@ -18,6 +18,7 @@ import GlobalContextMenuComponent from '@/components/GlobalContextMenuComponent.
 import HelpBar from '@/components/HelpBar.vue'
 import { decodeBase64 } from '@/lib/encoding'
 import DesktopOnlyNotice from '@/components/layout/DesktopOnlyNotice.vue'
+import ConsentDialog from '@/components/layout/ConsentDialog.vue'
 import { isMobile, showDesktopViewsAnyway } from '@/lib/viewport'
 import { fetchRawUploadLimits, isUploadUrl, uploadIdFromUrl, uploadInfos } from '@/lib/api/uploads'
 import {
@@ -165,4 +166,5 @@ provide(helpBarKey, helpBarContent);
     <StatusIndicator small />
   </div>
   <ProblemPanel />
+  <ConsentDialog />
 </template>

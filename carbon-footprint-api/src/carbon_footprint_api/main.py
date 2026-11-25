@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from . import API_PREFIX, __version__
 from .api.errors import install_error_handlers
 from .api.middleware import Base64SegmentMiddleware, PrefixCORSMiddleware, SecurityHeadersMiddleware
-from .api.routes import build_api_router, health
+from .api.routes import build_api_router, health, licenses
 from .api.static import install_static_files
 from .config import Settings
 from .repository import AssetRepository, InMemoryAssetRepository
@@ -76,6 +76,7 @@ def create_app(settings: Optional[Settings] = None, repository: Optional[AssetRe
     app.state.upload_service = uploads
 
     app.include_router(health.router)
+    app.include_router(licenses.router)
     app.include_router(build_api_router())
     if settings.static_dir is not None:
         install_static_files(app, settings.static_dir)  # zuletzt, fängt alle übrigen GET-Pfade

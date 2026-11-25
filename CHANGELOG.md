@@ -2,6 +2,12 @@
 
 Changelog of the whole project. Entries by date, each line names the part with its new version. The details are listed in the changelogs of the [API](carbon-footprint-api/CHANGELOG.md) and the [user interface](carbon-footprint-ui/CHANGELOG.md).
 
+## 2026-11-25
+
+- UI 1.9.0: Consent dialog for map tiles and address search (skipped on localhost), links to imprint and privacy policy (IMPRINT_URL, PRIVACY_URL) and page Third-party licenses in the info dialog; licenses.json is generated on every build
+- API 4.10.0: New endpoint GET /api/licenses: installed third-party packages with license texts and data sources of the estimates
+- UI 1.8.4: Single asset view: no horizontal scroll bar any more; the help tooltips of the component counts were placed centred instead of to the left (direction class put together at runtime, which Tailwind does not generate) and widened the page; long texts in these boxes now break
+
 ## 2026-11-24
 
 - UI 1.8.3: Shells without display name are shown with their idShort instead of the long id (e.g. Festo shells in Compare and the asset list)

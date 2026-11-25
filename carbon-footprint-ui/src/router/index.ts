@@ -84,6 +84,15 @@ const router = createRouter({
       }
     },
     {
+      path: "/licenses",
+      name: "licenses",
+      component: () => import("@/views/LicensesView.vue"),
+      meta: {
+        back: "home",
+        breadcrumb: "Licenses"
+      }
+    },
+    {
       path: "/dual/:first/:second",
       name: "visualization.dual",
       component: () => import("../views/VisualizationDual.vue"),

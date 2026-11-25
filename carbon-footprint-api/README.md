@@ -80,6 +80,7 @@ command line takes precedence.
 | `GET /api/v4/products/{id}/tree` | Product tree across all shells (Hierarchical Structures) with nameplate and footprint |
 | `GET /api/v4/search?q=…` | Full-text search in all shells and submodels (idShorts, values, texts); per shell the first matches (`max_matches`, default 3) and their total number. Downloaded shells only with `include={id}` |
 | `GET /api/health` | Status, version and number of shells |
+| `GET /api/licenses` | Installed third-party packages (version, license, license texts) and data sources of the estimates |
 
 ### Response format
 

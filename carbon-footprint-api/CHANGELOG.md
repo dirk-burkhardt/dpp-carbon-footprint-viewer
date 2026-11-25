@@ -2,6 +2,10 @@
 
 Changes of the Carbon Footprint API, newest version first. Versions follow [Semantic Versioning](https://semver.org/), see the [README](README.md#versioning).
 
+## 4.10.0 – 2026-11-25
+
+- New endpoint GET /api/licenses: installed third-party packages with license texts and data sources of the estimates
+
 ## 4.9.0 – 2026-11-20
 
 - Indicators: mass of cylinders and axes from basic weight, stroke and additional weight per stroke length (e.g. Festo DPDM); new field technicalDataFound and derivation of combined values

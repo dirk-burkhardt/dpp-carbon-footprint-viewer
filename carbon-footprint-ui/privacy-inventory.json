@@ -1,0 +1,43 @@
+{
+  "consentVersion": 1,
+  "storage": {
+    "consent": "decision of the consent dialog",
+    "darkTheme": "colour scheme",
+    "favoriteShells": "favorites",
+    "selectedShellsById": "favorites, old key (migrated)",
+    "externalSources": "added files and links",
+    "showEstimates": "estimate settings",
+    "estimateCountry": "estimate settings",
+    "estimateTransport": "estimate settings",
+    "estimateAssumptions": "estimate settings",
+    "compareMode": "comparison settings",
+    "compareReference": "comparison settings",
+    "compareLayout": "comparison settings",
+    "compareScalePerRow": "comparison settings",
+    "pinCombinedColumn": "data sheet settings",
+    "deepSearch": "search setting",
+    "expandPageTabs": "layout setting",
+    "problemPanelHeightPx": "layout setting",
+    "showFootprintText": "layout setting",
+    "carbonTreeSimulation": "saved simulation",
+    "carbonTreeSimulationId": "saved simulation",
+    "geocoding": "cache of address search results (30 days), only filled with consent"
+  },
+  "otherStorageApis": {},
+  "externalServices": {
+    "tile.openstreetmap.org": "map tiles, needs consent",
+    "nominatim.openstreetmap.org": "address search, needs consent"
+  },
+  "notRequested": {
+    "admin-shell.io": "semantic identifiers",
+    "industrialdigitaltwin.org": "semantic identifiers",
+    "www.hsu-hh.de": "example identifiers",
+    "www.w3.org": "XML namespaces",
+    "www.apache.org": "license identifier",
+    "www.openstreetmap.org": "attribution link",
+    "en.wikipedia.org": "link",
+    "github.com": "link",
+    "vis.h-da.de": "link",
+    "www.npmjs.com": "link"
+  }
+}

@@ -10,6 +10,7 @@ import {
 } from '@/lib/util'
 import { computed, nextTick, ref, watch } from 'vue'
 import AddressMap from '@/components/AddressMap.vue'
+import { externalServicesAllowed, openConsentDialog } from '@/lib/consent'
 import AssetThumbnail from '@/components/AssetThumbnail.vue'
 import Co2InfoDiagram from '@/components/Co2InfoDiagram.vue'
 import LifeCycleOverviewDiagram from '@/components/LifeCycleOverviewDiagram.vue'
@@ -73,7 +74,13 @@ const lifeCyclePhases = computed(() => {
         <div class="inline-block m-auto bg-base-100/80 p-2 rounded-sm backdrop-blur">{{ info.address }}</div>
       </div>
       <figure class="grow">
+        <!-- The map loads tiles from a third-party server and therefore needs consent -->
+        <div v-if="!externalServicesAllowed" class="h-full w-full rounded-lg bg-base-200 shadow-xl flex flex-col items-center justify-center gap-2 p-4 text-center">
+          <span>The map is loaded from an external server and needs your consent.</span>
+          <button class="btn btn-sm" @click="openConsentDialog">Privacy settings</button>
+        </div>
         <AddressMap
+          v-else
           ref="map"
           class="rounded-lg overflow-hidden shadow-xl h-full"
           :street="info.address.street!"

@@ -18,6 +18,9 @@ export type AppConfig = {
   mapTileUrl: string
   mapAttribution: string
   geocodingUrl: string
+  // Links to imprint and privacy policy, shown in the info dialog (empty = hidden)
+  imprintUrl: string
+  privacyUrl: string
 }
 
 const env = import.meta.env
@@ -33,7 +36,9 @@ const apiConfig: AppConfig = {
     env.VITE_MAP_ATTRIBUTION ||
     '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
   geocodingUrl:
-    env.VITE_GEOCODING_URL === 'off' ? '' : (env.VITE_GEOCODING_URL ?? 'https://nominatim.openstreetmap.org')
+    env.VITE_GEOCODING_URL === 'off' ? '' : (env.VITE_GEOCODING_URL ?? 'https://nominatim.openstreetmap.org'),
+  imprintUrl: env.VITE_IMPRINT_URL ?? '',
+  privacyUrl: env.VITE_PRIVACY_URL ?? '',
 }
 
 const booleanKeys: (keyof AppConfig)[] = ['preferSubmodelRepository']

@@ -2,6 +2,14 @@
 
 Changes of the DPPviewer user interface, newest version first. Versions follow [Semantic Versioning](https://semver.org/), see the [README](README.md#versioning).
 
+## 1.9.0 – 2026-11-25
+
+- Consent dialog for map tiles and address search (skipped on localhost), links to imprint and privacy policy (IMPRINT_URL, PRIVACY_URL) and page Third-party licenses in the info dialog; licenses.json is generated on every build
+
+## 1.8.4 – 2026-11-25
+
+- Single asset view: no horizontal scroll bar any more; the help tooltips of the component counts were placed centred instead of to the left (direction class put together at runtime, which Tailwind does not generate) and widened the page; long texts in these boxes now break
+
 ## 1.8.3 – 2026-11-24
 
 - Shells without display name are shown with their idShort instead of the long id (e.g. Festo shells in Compare and the asset list)
