@@ -8,10 +8,7 @@ import {
   pluralize,
   pluralizeWord
 } from '@/lib/util'
-import { computed, nextTick, ref, watch } from 'vue'
-import AddressMap from '@/components/AddressMap.vue'
-import { externalServicesAllowed, openConsentDialog } from '@/lib/consent'
-import AssetThumbnail from '@/components/AssetThumbnail.vue'
+import { computed } from 'vue'
 import Co2InfoDiagram from '@/components/Co2InfoDiagram.vue'
 import LifeCycleOverviewDiagram from '@/components/LifeCycleOverviewDiagram.vue'
 import { storageRef } from '@/lib/storage'
@@ -27,13 +24,6 @@ import KeyFigures from '@/components/KeyFigures.vue'
 
 const props = defineProps<{ info: Awaited<ReturnType<typeof loadFullAssetInfo>>}>()
 
-const thumbnailHidden = ref(true);
-
-const map = ref<typeof AddressMap>();
-function recenterMap() { map.value?.recenter(); }
-watch(thumbnailHidden, () => {
-  nextTick(recenterMap);
-});
 
 
 const co2eq = computed(() => {
@@ -69,38 +59,6 @@ const lifeCyclePhases = computed(() => {
 </script>
 <template>
   <div class="m-4 gap-4 grid grid-cols-6">
-    <div class="card h-72 relative rounded-lg" v-if="props.info.address" :class="!thumbnailHidden ? 'col-span-4' : 'col-span-6'">
-      <div class="absolute bottom-6 text-center left-0 right-0 z-10">
-        <div class="inline-block m-auto bg-base-100/80 p-2 rounded-sm backdrop-blur">{{ info.address }}</div>
-      </div>
-      <figure class="grow">
-        <!-- The map loads tiles from a third-party server and therefore needs consent -->
-        <div v-if="!externalServicesAllowed" class="h-full w-full rounded-lg bg-base-200 shadow-xl flex flex-col items-center justify-center gap-2 p-4 text-center">
-          <span>The map is loaded from an external server and needs your consent.</span>
-          <button class="btn btn-sm" @click="openConsentDialog">Privacy settings</button>
-        </div>
-        <AddressMap
-          v-else
-          ref="map"
-          class="rounded-lg overflow-hidden shadow-xl h-full"
-          :street="info.address.street!"
-          :city="info.address.city!"
-          :state-county="info.address.stateCounty"
-          :zipcode="info.address.zipcode!"
-          :country-code="info.address.countryCode!" />
-        <!--<div class="alert alert-success mx-4">Here would be a map which is currently deactivated.</div>-->
-      </figure>
-    </div>
-    <AssetThumbnail
-      @load="recenterMap"
-      v-model="thumbnailHidden"
-      :asset-id="info.asset.id"
-      class="box-border h-72 overflow-hidden rounded-lg"
-      :class="info.address ? 'col-span-2' : 'col-span-6'"
-      alt="Asset Thumbnail" />
-    <div class="alert alert-info col-span-6" v-if="!info.carbonFootprint && !info.carbonTree">
-      Product or Transport Carbon Footprint data not available.
-    </div>
     <KeyFigures
       class="col-span-6"
       :asset-id="info.asset.id"

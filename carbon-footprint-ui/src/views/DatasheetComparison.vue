@@ -23,6 +23,7 @@ import { storageRef } from '@/lib/storage'
 import { decodeBase64, encodeBase64 } from '@/lib/encoding'
 import { ErrorClient } from '@/lib/ErrorDataHandler'
 import { co2eqByLifeCyclePhases, sortPhases, type Carbon } from '@/lib/carbonValues'
+import { comparableData, comparisonSections } from '@/lib/api/details'
 
 const route = useRoute();
 const routeAssets = computed(() => ([] as string[]).concat(route.params.assets ?? []));
@@ -117,6 +118,14 @@ const metaRows = [
   ['ID Short', 'idShort'],
   ['Asset Kind', 'assetKind'],
 ] as const;
+
+// Nameplate, technical data and documentation below the carbon footprint; with a single asset all its values
+const furtherSections = computedAsync(async () => {
+  const list = infos.value
+  if (!list?.length) return []
+  const perShell = await Promise.all(list.map((i) => comparableData(i.asset.id).catch(() => ({}))))
+  return comparisonSections(perShell, Math.min(2, list.length))
+}, [])
 
 function removeRoute(index: number) {
   return { name: 'datasheet', params: { assets: routeAssets.value.filter((_, i) => i !== index) } };
@@ -291,6 +300,19 @@ const pinCombined = storageRef("pinCombinedColumn", false);
               data-copy-explanation="CO2eq in g"
             >{{ grams(co2eqPhaseSums[phase], "kg") }}</td>
           </tr>
+          <!-- Further submodels: rows that at least two of the compared shells state -->
+          <template v-for="section of furtherSections" :key="section.title">
+            <tr>
+              <th class="bg-base-200 font-semibold pt-4">{{ section.title }}</th>
+              <td :colspan="descriptions.length + (descriptions.length > 1 ? 1 : 0)" class="bg-base-200 no-copy"></td>
+            </tr>
+            <tr v-for="row of section.rows" :key="row.key">
+              <th class="font-normal">{{ row.label }}</th>
+              <td v-if="pinCombined && descriptions.length > 1" class="no-copy"></td>
+              <td v-for="(v, i) of row.values" :key="i" :class="{ 'no-copy': v === undefined }" class="whitespace-pre-line">{{ v ?? '' }}</td>
+              <td v-if="!pinCombined && descriptions.length > 1" class="no-copy"></td>
+            </tr>
+          </template>
         </tbody>
       </table>
     </div>

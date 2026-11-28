@@ -78,6 +78,7 @@ command line takes precedence.
 | `GET /api/v4/products/{id}/details` | Everything together: templates, nameplate, technical data, documents, maintenance |
 | `GET /api/v4/concept-descriptions/{cdId}` | ConceptDescription from the loaded files (IRDIs also with another version suffix) |
 | `GET /api/v4/products/{id}/tree` | Product tree across all shells (Hierarchical Structures) with nameplate and footprint |
+| `GET /api/v4/products/{id}/files/{smId}?path=` | File of the AASX package that an element of the submodel refers to (documents of Handover Documentation, images of Technical Data); other files of the package are not served |
 | `GET /api/v4/search?q=…` | Full-text search in all shells and submodels (idShorts, values, texts); per shell the first matches (`max_matches`, default 3) and their total number. Downloaded shells only with `include={id}` |
 | `GET /api/health` | Status, version and number of shells |
 | `GET /api/licenses` | Installed third-party packages (version, license, license texts) and data sources of the estimates |

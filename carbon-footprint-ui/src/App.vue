@@ -156,7 +156,7 @@ provide(helpBarKey, helpBarContent);
   <AppHeader />
   <HelpBar />
   <GlobalContextMenuComponent />
-  <main class="grow">
+  <main class="grow flex flex-col">
     <!-- Analyses comparing many values side by side need a large screen; small screens get a notice first -->
     <DesktopOnlyNotice v-if="isMobile && !showDesktopViewsAnyway && desktopOnlyRoutes.includes(String($route.name))" />
     <RouterView v-else :key="JSON.stringify([$route.name, $route.params])" />

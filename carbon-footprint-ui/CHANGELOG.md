@@ -2,6 +2,46 @@
 
 Changes of the DPPviewer user interface, newest version first. Versions follow [Semantic Versioning](https://semver.org/), see the [README](README.md#versioning).
 
+## 1.14.2 – 2026-11-28
+
+- Breadcrumbs name the submodel tab (e.g. Nameplate, Bill of Materials) and show Carbon Footprint › Overview for the overview tab of the carbon footprint
+
+## 1.14.1 – 2026-11-28
+
+- Compare button of the favorites shows the carbon footprint cloud; breadcrumb of the comparison reads Carbon Footprint Compare
+
+## 1.14.0 – 2026-11-28
+
+- Data sheet comparison also lists nameplate, technical data and documentation below the carbon footprint, each value that at least two of the compared shells state (matched by semantic ID across template versions)
+
+## 1.13.1 – 2026-11-28
+
+- Address search finds more addresses: typographic apostrophes normalised, step-wise fallback to free text with the parts of the city, the larger place and the postal code; addresses not found before are searched again
+
+## 1.13.0 – 2026-11-28
+
+- Nameplate and Contact show a map of all named addresses next to the data (coordinates from the file or address search, after consent)
+
+## 1.12.2 – 2026-11-28
+
+- Nameplate tab placed right after Overview, before Carbon Footprint
+
+## 1.12.1 – 2026-11-28
+
+- Fix: no scroll bar in the navigation when the last tab is active; the debug information sits at the bottom of the window when the content is short
+
+## 1.12.0 – 2026-11-28
+
+- Tab Others at the end of the navigation lists the submodels of the shell that are not supported (yet), with name, template and semantic ID; tabs of supported submodels only appear if they hold data; fix: submodels shown as they are were empty because the API leaves out modelType
+
+## 1.11.0 – 2026-11-28
+
+- New navigation of the asset view: Overview with the essential data (map, picture, nameplate, technical identification, carbon footprint as one figure), Carbon Footprint with tabs for Overview, Components (with simulation), Life Cycles and Estimates, and one tab per supported submodel in the shell (Nameplate, Technical Data, Bill of Materials, Documentation, Maintenance, Contact); replaces the view Others
+
+## 1.10.0 – 2026-11-28
+
+- New view Others below Estimates: one tab per further submodel present in the shell (nameplate, technical data, bill of materials, documentation with downloads, maintenance, other submodels as they are)
+
 ## 1.9.0 – 2026-11-25
 
 - Consent dialog for map tiles and address search (skipped on localhost), links to imprint and privacy policy (IMPRINT_URL, PRIVACY_URL) and page Third-party licenses in the info dialog; licenses.json is generated on every build

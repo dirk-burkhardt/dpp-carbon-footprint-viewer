@@ -6,8 +6,29 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** Ziel des Zurück-Links in der Brotkrümelleiste */
     back?: null | string | RouteLocationRaw | ((route: RouteLocationNormalizedLoaded | RouteLocation) => RouteLocationRaw)
-    breadcrumb?: string
+    /** Label in the breadcrumbs; a function for labels that depend on the route (e.g. the submodel) */
+    breadcrumb?: string | ((route: RouteLocationNormalizedLoaded | RouteLocation) => string)
+    /** Label of the group the view opens (e.g. "Carbon Footprint" for its overview tab): shown before the
+     *  own label and used instead of it when the view appears further left in the breadcrumbs */
+    groupBreadcrumb?: string
   }
+}
+
+// Names of the submodel tabs (see VisualizationSingle); several submodels of one kind are numbered (nameplate-2)
+const SUBMODEL_LABELS: Record<string, string> = {
+  "nameplate": "Nameplate",
+  "battery-nameplate": "Battery Nameplate",
+  "technical-data": "Technical Data",
+  "bill-of-materials": "Bill of Materials",
+  "documentation": "Documentation",
+  "maintenance": "Maintenance",
+  "contact-information": "Contact",
+  "others": "Others",
+}
+function submodelLabel(section: string) {
+  const number = section.match(/-(\d+)$/)?.[1]
+  const label = SUBMODEL_LABELS[number ? section.slice(0, -number.length - 1) : section] ?? "Submodel"
+  return number ? `${label} ${number}` : label
 }
 
 // Bis auf die Startseite werden Ansichten erst bei Bedarf geladen (kleineres Startpaket)
@@ -30,10 +51,20 @@ const router = createRouter({
         {
           path: "/shells/:asset",
           name: "visualization.single",
-          component: () => import("@/views/single/SingleOverview.vue"),
+          component: () => import("@/views/single/AssetOverview.vue"),
           meta: {
             back: "home",
             breadcrumb: "Overview"
+          },
+        },
+        {
+          path: "/shells/:asset/carbon-footprint",
+          name: "visualization.single.carbon",
+          component: () => import("@/views/single/SingleOverview.vue"),
+          meta: {
+            back: "visualization.single",
+            breadcrumb: "Overview",
+            groupBreadcrumb: "Carbon Footprint"
           },
         },
         {
@@ -41,7 +72,7 @@ const router = createRouter({
           name: "visualization.single.lifecycle",
           component: () => import("@/views/single/SingleLifeCycle.vue"),
           meta: {
-            back: "visualization.single",
+            back: "visualization.single.carbon",
             breadcrumb: "Life Cycle Analysis"
           },
         },
@@ -50,7 +81,7 @@ const router = createRouter({
           name: "visualization.single.components",
           component: () => import("@/views/single/SingleComponents.vue"),
           meta: {
-            back: "visualization.single",
+            back: "visualization.single.carbon",
             breadcrumb: "Component Analysis"
           },
         },
@@ -59,8 +90,17 @@ const router = createRouter({
           name: "visualization.single.estimates",
           component: () => import("@/views/single/SingleEstimates.vue"),
           meta: {
-            back: "visualization.single",
+            back: "visualization.single.carbon",
             breadcrumb: "Estimates"
+          },
+        },
+        {
+          path: "/shells/:asset/submodels/:section",
+          name: "visualization.single.submodel",
+          component: () => import("@/views/single/SingleSubmodel.vue"),
+          meta: {
+            back: "visualization.single",
+            breadcrumb: (route) => submodelLabel(String(route.params.section ?? ""))
           },
         },
         {
@@ -98,7 +138,7 @@ const router = createRouter({
       component: () => import("../views/VisualizationDual.vue"),
       meta: {
         back: "home",
-        breadcrumb: "Compare"
+        breadcrumb: "Carbon Footprint Compare"
       }
     },
     {

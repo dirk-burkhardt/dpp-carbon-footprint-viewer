@@ -2,6 +2,10 @@
 
 Changes of the Carbon Footprint API, newest version first. Versions follow [Semantic Versioning](https://semver.org/), see the [README](README.md#versioning).
 
+## 4.11.0 – 2026-11-28
+
+- New endpoint GET /products/{id}/files/{smId}?path=: files of the package referenced by a submodel (e.g. documents of Handover Documentation)
+
 ## 4.10.0 – 2026-11-25
 
 - New endpoint GET /api/licenses: installed third-party packages with license texts and data sources of the estimates

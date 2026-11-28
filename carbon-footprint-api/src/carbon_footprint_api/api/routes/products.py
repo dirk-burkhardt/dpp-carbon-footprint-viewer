@@ -5,7 +5,7 @@ from __future__ import annotations
 from http import HTTPStatus
 from typing import Any, Optional
 
-from fastapi import APIRouter, Path, Query
+from fastapi import APIRouter, Path, Query, Response
 
 from ...estimates import EstimateParameters
 from ...services import ProductService
@@ -24,6 +24,7 @@ from ...submodels.models import (
 )
 from ..deps import Repository, decode_id
 from ..errors import ERROR_RESPONSE, ApiError
+from ..responses import file_response
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
@@ -160,6 +161,26 @@ def maintenance(repo: Repository, aasIdentifier: str = AAS_ID) -> list[Maintenan
 )
 def details(repo: Repository, aasIdentifier: str = AAS_ID) -> ProductDetails:
     return ProductService(repo).details(_shell_id(repo, aasIdentifier))
+
+
+@router.get(
+    "/{aasIdentifier}/files/{submodelIdentifier}",
+    description="File of the AASX package referenced by an element of the submodel (e.g. documents and images "
+    "of Handover Documentation or Technical Data, which only give the path)",
+    response_class=Response,
+    responses={200: {"description": "File", "content": {"application/octet-stream": {}}}, **NOT_FOUND},
+)
+def referenced_file(
+    repo: Repository,
+    aasIdentifier: str = AAS_ID,
+    submodelIdentifier: str = Path(description="The Submodel's unique id (UTF8-BASE64-URL-encoded)"),
+    path: str = Query(description="Path of the file as given in the submodel"),
+) -> Response:
+    shell_id = _shell_id(repo, aasIdentifier)
+    found = repo.get_referenced_file(shell_id, decode_id(submodelIdentifier, "submodelIdentifier"), path)
+    if found is None:
+        raise ApiError(HTTPStatus.NOT_FOUND, "File not found")
+    return file_response(*found)
 
 
 @router.get(

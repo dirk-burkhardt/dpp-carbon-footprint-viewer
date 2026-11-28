@@ -2,6 +2,20 @@
 
 Changelog of the whole project. Entries by date, each line names the part with its new version. The details are listed in the changelogs of the [API](carbon-footprint-api/CHANGELOG.md) and the [user interface](carbon-footprint-ui/CHANGELOG.md).
 
+## 2026-11-28
+
+- UI 1.14.2: Breadcrumbs name the submodel tab (e.g. Nameplate, Bill of Materials) and show Carbon Footprint › Overview for the overview tab of the carbon footprint
+- UI 1.14.1: Compare button of the favorites shows the carbon footprint cloud; breadcrumb of the comparison reads Carbon Footprint Compare
+- UI 1.14.0: Data sheet comparison also lists nameplate, technical data and documentation below the carbon footprint, each value that at least two of the compared shells state (matched by semantic ID across template versions)
+- UI 1.13.1: Address search finds more addresses: typographic apostrophes normalised, step-wise fallback to free text with the parts of the city, the larger place and the postal code; addresses not found before are searched again
+- UI 1.13.0: Nameplate and Contact show a map of all named addresses next to the data (coordinates from the file or address search, after consent)
+- UI 1.12.2: Nameplate tab placed right after Overview, before Carbon Footprint
+- UI 1.12.1: Fix: no scroll bar in the navigation when the last tab is active; the debug information sits at the bottom of the window when the content is short
+- UI 1.12.0: Tab Others at the end of the navigation lists the submodels of the shell that are not supported (yet), with name, template and semantic ID; tabs of supported submodels only appear if they hold data; fix: submodels shown as they are were empty because the API leaves out modelType
+- UI 1.11.0: New navigation of the asset view: Overview with the essential data (map, picture, nameplate, technical identification, carbon footprint as one figure), Carbon Footprint with tabs for Overview, Components (with simulation), Life Cycles and Estimates, and one tab per supported submodel in the shell (Nameplate, Technical Data, Bill of Materials, Documentation, Maintenance, Contact); replaces the view Others
+- UI 1.10.0: New view Others below Estimates: one tab per further submodel present in the shell (nameplate, technical data, bill of materials, documentation with downloads, maintenance, other submodels as they are)
+- API 4.11.0: New endpoint GET /products/{id}/files/{smId}?path=: files of the package referenced by a submodel (e.g. documents of Handover Documentation)
+
 ## 2026-11-25
 
 - UI 1.9.0: Consent dialog for map tiles and address search (skipped on localhost), links to imprint and privacy policy (IMPRINT_URL, PRIVACY_URL) and page Third-party licenses in the info dialog; licenses.json is generated on every build

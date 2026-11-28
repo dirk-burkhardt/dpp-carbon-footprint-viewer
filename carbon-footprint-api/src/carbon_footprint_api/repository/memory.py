@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from ..aas import AasObject, AssetType, Environment, read_attachment, read_environment
+from ..aas import AasObject, AssetType, Environment, read_attachment, read_environment, walk
 from ..aas.package import DEFAULT_MAX_ENTRY_BYTES
 from .base import Source
 
@@ -407,6 +407,28 @@ class InMemoryAssetRepository:
             logger.error("Quelldatei %s existiert nicht mehr", source)
             return None
         return read_attachment(source, path, self._max_entry_bytes)
+
+    def get_referenced_file(self, asset_id: str, submodel_id: str, path: str) -> Optional[tuple[bytes, str]]:
+        """File of the package that an element of the submodel refers to (File element or a path property such as
+        DocumentPath of Handover Documentation 1.2). Other files of the package are not served."""
+        submodel = self.get_submodel(asset_id, submodel_id)
+        if submodel is None or not path:
+            return None
+        referenced = next(
+            (
+                element
+                for element in walk(submodel["submodelElements"] or [])
+                if element.model_type in ("File", "Property") and element["value"] == path
+            ),
+            None,
+        )
+        if referenced is None:
+            return None
+        data = self._get_attachment(asset_id, path)
+        if data is None:
+            return None
+        content_type = referenced["contentType"] if referenced.model_type == "File" else None
+        return data, content_type or guess_content_type(path)
 
     def get_submodel_element_attachment(
         self, asset_id: str, submodel_id: str, id_short_path: str

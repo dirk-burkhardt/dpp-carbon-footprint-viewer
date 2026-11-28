@@ -383,3 +383,17 @@ def test_licenses_lists_runtime_dependencies_and_data_sources(client):
     assert all(package["license"] for package in data["packages"])
     assert any(package["texts"] for package in data["packages"] if package["name"].lower() == "fastapi")
     assert any("DESNZ" in source["publisher"] for source in data["dataSources"])
+
+
+def test_referenced_files_are_served_only_if_a_submodel_refers_to_them(aasx_file):
+    with build(aasx_file) as c:
+        url = f"{API}/products/{b64('urn:shell')}/files/{b64('urn:sm')}"
+        r = c.get(url, params={"path": "/aasx/doc.pdf"})
+        assert (r.status_code, r.content) == (200, b"%PDF-1.4")
+        evil = c.get(url, params={"path": "/aasx/evil.html"})
+        assert evil.headers["content-disposition"] == "attachment"
+        # in the package, but not referenced by an element of the submodel
+        assert c.get(url, params={"path": "/aasx/thumb.png"}).status_code == 404
+        assert c.get(url, params={"path": "/aasx/env.aas.xml"}).status_code == 404
+        other = f"{API}/products/{b64('urn:shell')}/files/{b64('urn:other')}"
+        assert c.get(other, params={"path": "/aasx/doc.pdf"}).status_code == 404

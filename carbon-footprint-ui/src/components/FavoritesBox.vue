@@ -3,7 +3,7 @@
  * Favoriten: sortierbar per Drag-and-drop. Datasheet zeigt alle Favoriten, Compare vergleicht die ersten beiden.
  */
 import { computed, ref } from 'vue'
-import { ArrowsRightLeftIcon, ArrowsUpDownIcon, StarIcon, TableCellsIcon } from '@heroicons/vue/24/outline'
+import { ArrowsUpDownIcon, CloudIcon, StarIcon, TableCellsIcon } from '@heroicons/vue/24/outline'
 import { StarIcon as SolidStarIcon } from '@heroicons/vue/24/solid'
 import type { ShellDescriptionSmallInterface } from '@/lib/api/shellTypes'
 import ShellCard from '@/components/ShellCard.vue'
@@ -81,9 +81,9 @@ function onDragEnd() {
         :to="compareRoute"
         class="btn btn-primary"
         :title="`Compare ${favorites[0].shell.name} with ${favorites[1].shell.name}`"
-      ><ArrowsRightLeftIcon class="h-5" /> Compare</router-link>
+      ><CloudIcon class="h-5" /> Compare</router-link>
       <button v-else type="button" class="btn btn-primary" disabled title="Compare needs at least two favorites">
-        <ArrowsRightLeftIcon class="h-5" /> Compare
+        <CloudIcon class="h-5" /> Compare
       </button>
       <router-link v-if="datasheetRoute" :to="datasheetRoute" class="btn btn-primary" title="Show all favorites in a data sheet">
         <TableCellsIcon class="h-5" /> Datasheet

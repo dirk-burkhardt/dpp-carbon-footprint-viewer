@@ -31,12 +31,17 @@ const pending = new Map<string, Promise<LatLng | undefined>>()
 let queue: Promise<unknown> = Promise.resolve()
 let lastRequest = 0
 
+// Typographic apostrophes and quotes (e.g. "Nan’an") are not found by Nominatim
 function clean(value?: string) {
-  return value?.replace(/\s+/g, ' ').trim() || undefined
+  return value?.replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim() || undefined
 }
+
+// Raised when the search strategy changes, so that addresses not found before are searched again
+const LOOKUP_VERSION = 2
 
 function cacheKey(query: AddressQuery) {
   return JSON.stringify([
+    LOOKUP_VERSION,
     clean(query.street),
     clean(query.houseNumber),
     clean(query.city),
@@ -103,13 +108,28 @@ async function lookup(query: AddressQuery): Promise<LatLng | null> {
   const countryCodes = clean(query.countryCode)?.toLowerCase()
   if (countryCodes && /^[a-z]{2}$/.test(countryCodes)) structured.countrycodes = countryCodes
 
-  const result = await search(structured)
-  if (result || !street) {
-    return result
-  }
-  // Fallback: Freitextsuche ohne Hausnummer und Straße, damit zumindest der Ort gefunden wird
   const { street: _street, ...withoutStreet } = structured
-  return search(withoutStreet)
+  const country: Record<string, string> = countryCodes && /^[a-z]{2}$/.test(countryCodes) ? { countrycodes: countryCodes } : {}
+  // Parts of the city such as "Nan'an District, Chongqing", most specific first
+  const cityParts = (clean(query.city) ?? '').split(/\s*[,;/]\s*/).filter(Boolean)
+
+  // From exact to coarse, so that at least the place is found. Structured search is strict (districts in the
+  // city field, unknown street names), so free text with the parts of the city follows.
+  const attempts: Record<string, string>[] = [structured]
+  if (street) attempts.push(withoutStreet)
+  if (cityParts.length) attempts.push({ q: [...cityParts, clean(query.state), clean(query.country)].filter(Boolean).join(', '), ...country })
+  if (cityParts.length > 1) attempts.push({ q: cityParts[cityParts.length - 1]!, ...country })
+  if (structured.postalcode) attempts.push({ postalcode: structured.postalcode, ...country })
+
+  const seen = new Set<string>()
+  for (const params of attempts) {
+    const key = JSON.stringify(params)
+    if (seen.has(key) || Object.keys(params).every((k) => k === 'countrycodes')) continue
+    seen.add(key)
+    const result = await search(params)
+    if (result) return result
+  }
+  return null
 }
 
 /**
