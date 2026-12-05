@@ -23,6 +23,8 @@ import {
   uploadUrl,
   type UploadLimits,
   UploadRequestError,
+  fetchExternalLimits,
+  type ExternalLimits,
 } from '@/lib/api/uploads'
 import { addExternalSource, removeExternalSource } from '@/lib/externalSources'
 import { lastAssetTab } from '@/lib/assetSelectionState'
@@ -119,9 +121,13 @@ const uploading = ref(false);
 const uploadError = ref<string | null>(null);
 onMounted(async () => {
   if (clients.hasAssetAdditionals) {
-    uploadLimits.value = await fetchUploadLimits();
+    ;[uploadLimits.value, externalLimits.value] = await Promise.all([fetchUploadLimits(), fetchExternalLimits()]);
   }
 });
+
+// Links to shell files can be disabled on the server (only the shells of the repository are used then)
+const externalLimits = ref<ExternalLimits | null>(null);
+const linksAllowed = computed(() => externalLimits.value?.enabled ?? true);
 
 const retentionText = computed(() => {
   const hours = (uploadLimits.value?.ttlSeconds ?? 0) / 3600;
@@ -154,6 +160,8 @@ async function onFileSelected() {
       uploadError.value = `${file.name} is too large`;
     } else if (e instanceof UploadRequestError && e.status === 422) {
       uploadError.value = `${file.name} is not a valid Asset Administration Shell file`;
+    } else if (e instanceof UploadRequestError && e.status === 507) {
+      uploadError.value = `The storage for uploads on the server is full. Uploads are deleted after ${retentionText.value}, please try again later`;
     } else if (e instanceof UploadRequestError && e.status === 429) {
       uploadError.value = 'Too many uploads, please wait a minute';
     } else {
@@ -240,13 +248,14 @@ const shells = computed(() => (showExternal.value ? Object.values(externalAssets
           </div>
           <div class="label py-2">
             <span class="text-sm">
-              Add a link to any <code>.aasx</code>, <code>.aas.json</code>, or <code>.aas.xml</code><template v-if="uploadLimits">
-              or upload such a file (up to {{ formatMegabytes(uploadLimits.maxBytes) }}, kept on the server for
+              <template v-if="linksAllowed">Add a link to any <code>.aasx</code>, <code>.aas.json</code>, or <code>.aas.xml</code>
+<template v-if="externalLimits"> (up to {{ formatMegabytes(externalLimits.maxBytes) }})</template></template><template v-if="linksAllowed && uploadLimits">
+              or upload such a file</template><template v-else-if="uploadLimits">Upload an <code>.aasx</code>, <code>.aas.json</code>, or <code>.aas.xml</code> file</template><template v-if="uploadLimits"> (up to {{ formatMegabytes(uploadLimits.maxBytes) }}, kept on the server for
               {{ retentionText }})</template> and select its assets afterwards
             </span>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <label class="input flex items-center gap-2 grow w-full md:w-auto md:min-w-80">
+            <label v-if="linksAllowed" class="input flex items-center gap-2 grow w-full md:w-auto md:min-w-80">
               <GlobeEuropeAfricaIcon class="w-6 h-6 opacity-70" />
               <input type="url" class="grow peer" placeholder="https://..." v-model="externalUrl">
               <router-link
@@ -259,7 +268,7 @@ const shells = computed(() => (showExternal.value ? Object.values(externalAssets
               </router-link>
             </label>
             <template v-if="uploadLimits">
-              <span class="text-sm opacity-70">or</span>
+              <span v-if="linksAllowed" class="text-sm opacity-70">or</span>
               <input
                 ref="uploadInput"
                 type="file"

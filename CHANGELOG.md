@@ -2,6 +2,15 @@
 
 Changelog of the whole project. Entries by date, each line names the part with its new version. The details are listed in the changelogs of the [API](carbon-footprint-api/CHANGELOG.md) and the [user interface](carbon-footprint-ui/CHANGELOG.md).
 
+## 2026-12-03
+
+- UI 1.15.3: Data sheet: clicking a cell no longer copies its value
+- UI 1.15.2: Mobile view: heading Carbon footprint no longer overlaps the totals; data sheet: separator row before the carbon footprint like for the further submodels
+- UI 1.15.1: Statistics page shows how many shells were uploaded or linked
+- API 4.13.0: Statistics also count the submodels of uploaded and linked shells: recorded when loaded (templates only, shell identified by a hash), kept in submodel-statistics.json next to the uploads (CFA_STATISTICS_FILE)
+- UI 1.15.0: Page /statistics (not linked) with the most frequent supported and not supported submodels; ?url= opens a shell file directly; links to shell files hidden and ignored when disabled on the server; message when the upload storage is full; data sheet option Show combined calculation; components of the bill of materials open in a new tab; mobile view shows the essential data above the carbon footprint
+- API 4.12.0: Total limit for stored uploads (CFA_UPLOAD_MAX_TOTAL_GB, default 10 GB, 507 when full); maximum size of files loaded from URLs now in MB (CFA_EXTERNAL_MAX_MB, default 60, was 50 MiB); new endpoints GET /external-shells (enabled, maximum size) and GET /products/statistics (submodels of the repository, supported and not supported)
+
 ## 2026-11-28
 
 - UI 1.14.2: Breadcrumbs name the submodel tab (e.g. Nameplate, Bill of Materials) and show Carbon Footprint › Overview for the overview tab of the carbon footprint

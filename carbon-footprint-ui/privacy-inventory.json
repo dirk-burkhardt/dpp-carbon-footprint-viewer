@@ -21,7 +21,8 @@
     "showFootprintText": "layout setting",
     "carbonTreeSimulation": "saved simulation",
     "carbonTreeSimulationId": "saved simulation",
-    "geocoding": "cache of address search results (30 days), only filled with consent"
+    "geocoding": "cache of address search results (30 days), only filled with consent",
+    "showCombinedColumn": "data sheet settings"
   },
   "otherStorageApis": {},
   "externalServices": {

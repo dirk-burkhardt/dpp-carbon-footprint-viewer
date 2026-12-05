@@ -90,6 +90,7 @@ class UploadService:
         max_bytes: int,
         ttl_seconds: float,
         max_uploads: int,
+        max_total_bytes: Optional[int] = None,
         leases: Optional[HiddenShellLeases] = None,
         clock: Callable[[], float] = time.time,
         directory: Optional[Path] = None,
@@ -99,6 +100,8 @@ class UploadService:
         self.max_bytes = max_bytes
         self.ttl_seconds = ttl_seconds
         self._max_uploads = max_uploads
+        # All stored uploads together; protects the disk of the server (None = no limit)
+        self.max_total_bytes = max_total_bytes
         self._clock = clock
         self._uploads: OrderedDict[str, Upload] = OrderedDict()
         # Files of removed uploads whose shells another upload or download still uses
@@ -135,6 +138,8 @@ class UploadService:
             raise UploadError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "Datei ist zu groß")
         if not data:
             raise UploadError(HTTPStatus.UNPROCESSABLE_ENTITY, "Die Datei ist leer")
+        self.purge_expired()
+        self._check_total(len(data))
         name = clean_filename(filename)
         token = secrets.token_urlsafe(TOKEN_BYTES)
         path = self._store(token, name, data)
@@ -150,7 +155,20 @@ class UploadService:
         upload = Upload(token, name, len(data), now, now + self.ttl_seconds, ids, path)
         evicted: list[Upload] = []
         with self._lock:
-            self._uploads[upload.token] = upload
+            # Checked again: another upload may have been stored while this one was parsed
+            if self.max_total_bytes is not None and self._used_bytes() + upload.size > self.max_total_bytes:
+                full = True
+            else:
+                full = False
+                self._uploads[upload.token] = upload
+        if full:
+            # Acquire and release removes the new shells unless another source uses them
+            owner = self._owner(upload.token)
+            self._leases.acquire(owner, ids, notify=False)
+            self._leases.release(owner)
+            self._delete_file(path)
+            raise self._full_error()
+        with self._lock:
             self._leases.acquire(self._owner(upload.token), ids)
             while len(self._uploads) > self._max_uploads:
                 evicted.append(self._uploads.popitem(last=False)[1])
@@ -190,6 +208,25 @@ class UploadService:
         if expired:
             logger.info("%d abgelaufene Uploads entfernt", len(expired))
         return len(expired)
+
+    def _used_bytes(self) -> int:
+        return sum(upload.size for upload in self._uploads.values())
+
+    def used_bytes(self) -> int:
+        with self._lock:
+            return self._used_bytes()
+
+    def _full_error(self) -> UploadError:
+        hours = self.ttl_seconds / 3600
+        return UploadError(
+            HTTPStatus.INSUFFICIENT_STORAGE,
+            f"Der Speicher für Uploads ist voll. Uploads werden nach {hours:g} Stunden gelöscht, "
+            "bitte später erneut versuchen.",
+        )
+
+    def _check_total(self, size: int) -> None:
+        if self.max_total_bytes is not None and self.used_bytes() + size > self.max_total_bytes:
+            raise self._full_error()
 
     def count(self) -> int:
         with self._lock:

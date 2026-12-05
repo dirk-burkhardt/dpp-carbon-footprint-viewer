@@ -124,6 +124,16 @@ const router = createRouter({
       }
     },
     {
+      // Not linked anywhere; open to everyone who knows the address
+      path: "/statistics",
+      name: "statistics",
+      component: () => import("@/views/StatisticsView.vue"),
+      meta: {
+        back: "home",
+        breadcrumb: "Statistics"
+      }
+    },
+    {
       path: "/licenses",
       name: "licenses",
       component: () => import("@/views/LicensesView.vue"),

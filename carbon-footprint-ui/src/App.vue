@@ -16,11 +16,11 @@ import shellRepo from '@/lib/api/shells'
 import type { components } from '@/lib/api/AssetAdministrationShellRepository'
 import GlobalContextMenuComponent from '@/components/GlobalContextMenuComponent.vue'
 import HelpBar from '@/components/HelpBar.vue'
-import { decodeBase64 } from '@/lib/encoding'
+import { decodeBase64, encodeBase64 } from '@/lib/encoding'
 import DesktopOnlyNotice from '@/components/layout/DesktopOnlyNotice.vue'
 import ConsentDialog from '@/components/layout/ConsentDialog.vue'
 import { isMobile, showDesktopViewsAnyway } from '@/lib/viewport'
-import { fetchRawUploadLimits, isUploadUrl, uploadIdFromUrl, uploadInfos } from '@/lib/api/uploads'
+import { externalLinksAllowed, fetchRawUploadLimits, isUploadUrl, uploadIdFromUrl, uploadInfos } from '@/lib/api/uploads'
 import {
   addExternalSource,
   externalSources,
@@ -71,13 +71,70 @@ const preloadUrls = computed(() => {
   const encoded = router.currentRoute.value.query.preload || [];
   return ((Array.isArray(encoded) ? encoded : [encoded]) as string[]).map(decodeBase64);
 });
-watch(preloadUrls, (urls) => {
+// Links to shell files may be disabled on the server; uploads are handled separately
+const linksAllowed = ref<boolean | undefined>(undefined);
+externalLinksAllowed().then((allowed) => { linksAllowed.value = allowed; });
+watch([preloadUrls, linksAllowed], ([urls, allowed]) => {
+  if (allowed === undefined) {
+    return;
+  }
   for (const url of urls) {
-    if (!hasExternalSource(url) && !wasExpired(url)) {
+    if (!hasExternalSource(url) && !wasExpired(url) && (allowed || isUploadUrl(url))) {
       addExternalSource(url);
     }
   }
 }, { immediate: true });
+
+// Direct link to a shell file: /?url=<address of an .aasx, .aas.json or .aas.xml file>. The address should be
+// percent-encoded (encodeURIComponent), so that its own query survives; Base64 (URL-safe) is accepted too.
+// The first shell of the file opens; the file stays among the external assets like an added link.
+function decodeDirectUrl(value: string): string | undefined {
+  if (/^https?:\/\//i.test(value)) {
+    return value;
+  }
+  try {
+    const decoded = decodeBase64(value.replace(/-/g, '+').replace(/_/g, '/'));
+    return /^https?:\/\//i.test(decoded) ? decoded : undefined;
+  } catch {
+    return undefined;
+  }
+}
+const directUrl = computed(() => {
+  const value = router.currentRoute.value.query.url;
+  return typeof value === 'string' && value ? (decodeDirectUrl(value.trim()) ?? null) : undefined;
+});
+watch([directUrl, linksAllowed], ([url, allowed]) => {
+  if (url === undefined || allowed === undefined) {
+    return;
+  }
+  if (url === null || !allowed) {
+    ErrorClient.add({
+      message: url === null ? 'The parameter "url" is not a valid web address' : 'Loading shells from links is disabled on this server',
+      details: String(router.currentRoute.value.query.url),
+    });
+    const { url: _url, ...query } = router.currentRoute.value.query;
+    void router.replace({ query });
+    return;
+  }
+  addExternalSource(url);
+}, { immediate: true });
+watch(() => (directUrl.value ? externalShells.value[directUrl.value] : undefined), (shells) => {
+  const url = directUrl.value;
+  if (!url || shells === undefined || shells === null) {
+    return;
+  }
+  if (typeof shells === 'string' || !shells.length) {
+    // Shown with the link under "External assets"
+    void router.replace({ name: 'home', query: { assets: 'external', preload: [encodeBase64(url)] } });
+    return;
+  }
+  const first = shells[0]!;
+  void router.replace({
+    name: 'visualization.single',
+    params: { asset: encodeBase64(first.assetInformation.globalAssetId || first.id) },
+    query: { preload: [encodeBase64(url)] },
+  });
+});
 const activeSourceUrls = computed(() => [...new Set([
   ...externalSources.value.map((s) => s.url),
   ...preloadUrls.value.filter((url) => !wasExpired(url)),

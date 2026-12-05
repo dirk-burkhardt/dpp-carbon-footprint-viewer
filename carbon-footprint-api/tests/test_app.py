@@ -397,3 +397,23 @@ def test_referenced_files_are_served_only_if_a_submodel_refers_to_them(aasx_file
         assert c.get(url, params={"path": "/aasx/env.aas.xml"}).status_code == 404
         other = f"{API}/products/{b64('urn:shell')}/files/{b64('urn:other')}"
         assert c.get(other, params={"path": "/aasx/doc.pdf"}).status_code == 404
+
+
+def test_external_limits_are_reported():
+    with build() as c:
+        assert c.get(f"{API}/external-shells").json() == {"enabled": True, "maxBytes": 60 * 1024 * 1024}
+    with build(external_shells_enabled=False, external_max_mb=5) as c:
+        assert c.get(f"{API}/external-shells").json() == {"enabled": False, "maxBytes": 5 * 1024 * 1024}
+
+
+def test_statistics_count_submodels_of_repository_shells(aasx_file):
+    with build(aasx_file) as c:
+        data = c.get(f"{API}/products/statistics").json()
+        assert data["shells"] == 1
+        assert sum(e["submodels"] for e in data["supported"] + data["unsupported"]) >= 1
+        assert all(e["shells"] == 1 for e in data["supported"] + data["unsupported"])
+        # uploaded shells count too
+        c.post(f"{API}/uploads", params={"filename": "u.aasx"}, content=make_aasx("urn:up"),
+               headers={"Content-Type": "application/octet-stream"})
+        data = c.get(f"{API}/products/statistics").json()
+        assert (data["shells"], data["externalShells"]) == (2, 1)

@@ -45,6 +45,8 @@ def get_upload_limits(settings: AppSettings, service: Uploads):
         "enabled": settings.uploads_enabled,
         "maxBytes": service.max_bytes,
         "ttlSeconds": int(service.ttl_seconds),
+        "maxTotalBytes": service.max_total_bytes,
+        "usedBytes": service.used_bytes(),
     }
 
 
@@ -54,7 +56,7 @@ def get_upload_limits(settings: AppSettings, service: Uploads):
     description="Uploads an .aasx, .aas.json or .aas.xml file as request body (application/octet-stream). "
     "The shells are kept in memory only and deleted after the configured time or on a restart of the API. "
     "Uploaded shells never replace existing ones. Returns the upload with its id and the contained shells.",
-    responses={403: ERROR_RESPONSE, 413: ERROR_RESPONSE, 422: ERROR_RESPONSE},
+    responses={403: ERROR_RESPONSE, 413: ERROR_RESPONSE, 422: ERROR_RESPONSE, 507: ERROR_RESPONSE},
     openapi_extra={
         "requestBody": {
             "required": True,

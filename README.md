@@ -46,9 +46,11 @@ Settings in `.env` (all optional, see the comments in `.env.example`):
 | `UI_PORT` | `5001` | Port on the host under which the user interface is available |
 | `API_LOG_LEVEL` | `INFO` | Log level of the API |
 | `API_DOCS_ENABLED` | `true` | Provide the Swagger UI and the OpenAPI description |
-| `API_EXTERNAL_SHELLS_ENABLED` | `true` | Allow loading AASX files from a URL |
+| `API_EXTERNAL_SHELLS_ENABLED` | `true` | Allow loading AASX files from a URL (under "External assets" and with `?url=`); `false` = only the shells of the repository and uploads |
+| `EXTERNAL_MAX_MB` | `60` | Maximum size of a file loaded from a URL in MB |
 | `UPLOADS_ENABLED` | `true` | Allow uploading AAS(X) files in the user interface |
 | `UPLOAD_MAX_MB` | `25` | Maximum size of an uploaded file in MB |
+| `UPLOAD_MAX_TOTAL_GB` | `10` | Maximum size of all stored uploads together in GB; further uploads are refused until older ones expire |
 | `UPLOAD_TTL_HOURS` | `3` | Hours after which uploaded files and files loaded from links are discarded (uploads at the latest on a restart of the API) |
 | `MAP_TILE_URL`, `MAP_ATTRIBUTION`, `GEOCODING_URL` | empty | Map tiles and address search, empty = OpenStreetMap/Nominatim, `GEOCODING_URL=off` disables the address search |
 | `IMPRINT_URL`, `PRIVACY_URL` | empty | Links to imprint and privacy policy in the info dialog and the consent dialog, empty = link hidden |
@@ -66,6 +68,21 @@ Available in the browser (with the default port 5001):
 
 The API has no port of its own to the outside; it is only reachable through the user interface under `/api`.
 There is no administration interface, all settings are made in `.env`.
+
+### Opening a shell file directly
+
+`https://<server>/?url=<address>` loads an `.aasx`, `.aas.json` or `.aas.xml` file from the web and opens its first
+shell. Encode the address (JavaScript `encodeURIComponent`, or URL-safe Base64), so that its own query string is kept,
+e.g. `/?url=https%3A%2F%2Fexample.com%2Fmy-shell.aasx`. The file then appears under "External assets" like an added
+link. This needs `API_EXTERNAL_SHELLS_ENABLED=true`.
+
+### Statistics
+
+`/statistics` shows how often the submodels occur, supported ones and those not supported yet: in the shells of the
+repository and in shells that were uploaded or loaded from a link. Of the latter only the detected templates of their
+submodels (semantic ID, idShort, version) are recorded when they are loaded, identified by a hash of the shell id, and
+kept in `repo/uploads/submodel-statistics.json` after the files themselves are deleted. The page is not linked
+anywhere but open to everyone who knows the address; the data comes from `GET /api/v4/products/statistics`.
 
 ## Quick start (development)
 

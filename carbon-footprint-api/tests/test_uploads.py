@@ -29,6 +29,8 @@ def _client(repo=None, clock=None, **settings):
             max_bytes=config.upload_max_bytes,
             ttl_seconds=config.upload_ttl_seconds,
             max_uploads=config.upload_max_count,
+            max_total_bytes=config.upload_max_total_bytes,
+            leases=app.state.leases,
             clock=clock,
         )
     return TestClient(app), repo
@@ -45,7 +47,13 @@ def _upload(client, data, filename="test.aasx"):
 
 def test_limits_default_to_25_mb_and_3_hours():
     c, _ = _client()
-    assert c.get(f"{API}/uploads").json() == {"enabled": True, "maxBytes": 25 * 1024 * 1024, "ttlSeconds": 3 * 3600}
+    assert c.get(f"{API}/uploads").json() == {
+        "enabled": True,
+        "maxBytes": 25 * 1024 * 1024,
+        "ttlSeconds": 3 * 3600,
+        "maxTotalBytes": 10 * 1024**3,
+        "usedBytes": 0,
+    }
 
 
 def test_upload_get_and_delete():
@@ -183,3 +191,44 @@ def test_upload_dir_setting(tmp_path):
     assert (tmp_path / f"{token}.aasx").exists()
     c.delete(f"{API}/uploads/{token}")
     assert not (tmp_path / f"{token}.aasx").exists()
+
+
+def test_total_size_of_uploads_is_limited():
+    repo = InMemoryAssetRepository()
+    size = len(make_aasx("urn:a"))
+    service = UploadService(repo, max_bytes=10**6, ttl_seconds=60, max_uploads=5, max_total_bytes=int(size * 1.5))
+    service.add(make_aasx("urn:a"), "a.aasx")
+    with pytest.raises(UploadError) as error:
+        service.add(make_aasx("urn:b"), "b.aasx")
+    assert error.value.status == 507
+    assert not repo.has_shell("urn:b")
+    assert service.used_bytes() == size
+
+
+def test_upload_is_refused_when_storage_is_full_until_uploads_expire():
+    clock = FakeClock()
+    c, repo = _client(clock=clock, upload_max_total_gb=len(make_aasx("urn:x")) * 1.5 / 1024**3)
+    assert _upload(c, make_aasx("urn:x")).status_code == 201
+    r = _upload(c, make_aasx("urn:y"))
+    assert r.status_code == 507 and not repo.has_shell("urn:y")
+    clock.now += 4 * 3600
+    assert _upload(c, make_aasx("urn:y")).status_code == 201
+
+
+def test_uploaded_shells_count_in_statistics_after_they_expire(tmp_path):
+    clock = FakeClock()
+    c, _ = _client(clock=clock, upload_dir=tmp_path)
+    assert _upload(c, make_aasx("urn:stat")).status_code == 201
+    data = c.get(f"{API}/products/statistics").json()
+    assert (data["shells"], data["externalShells"]) == (1, 1)
+    assert all(e["externalShells"] == 1 for e in data["supported"] + data["unsupported"])
+    # uploading the same shell again does not count it twice
+    _upload(c, make_aasx("urn:stat"))
+    assert c.get(f"{API}/products/statistics").json()["shells"] == 1
+    clock.now += 4 * 3600
+    c.get(f"{API}/uploads")
+    assert c.get(f"{API}/products/statistics").json()["externalShells"] == 1
+    # kept in a file next to the uploads, also after a restart
+    assert (tmp_path / "submodel-statistics.json").is_file()
+    c2, _ = _client(upload_dir=tmp_path)
+    assert c2.get(f"{API}/products/statistics").json()["externalShells"] == 1

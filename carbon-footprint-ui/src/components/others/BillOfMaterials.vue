@@ -13,11 +13,13 @@
       <tbody>
         <tr v-for="(row, index) in rows" :key="index">
           <td :style="{ paddingLeft: `${0.75 + row.depth * 1.25}rem` }">
-            <router-link
+            <!-- Components open in a new tab, so that the bill of materials stays open -->
+            <a
               v-if="row.node.shellId && index > 0"
               class="link"
-              :to="{ name: 'visualization.single', params: { asset: encodeBase64(row.node.globalAssetId) } }"
-            >{{ row.name }}</router-link>
+              target="_blank"
+              :href="router.resolve({ name: 'visualization.single', params: { asset: encodeBase64(row.node.globalAssetId) }, query: preloadQuery }).href"
+            >{{ row.name }}</a>
             <template v-else>{{ row.name }}</template>
           </td>
           <td class="text-right">{{ index > 0 ? (row.node.bulkCount ?? 1) : '' }}</td>
@@ -35,12 +37,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { computedAsync } from '@vueuse/core'
+import { useRouter } from 'vue-router'
 import lang from '@/lib/i18n'
 import { encodeBase64 } from '@/lib/encoding'
 import { grams } from '@/lib/util'
 import { type ApiProductNode, type ApiProductTree, fetchProductTree } from '@/lib/api/details'
 
 const props = defineProps<{ aasId: string }>()
+const router = useRouter()
+// External sources (links, uploads) are passed on, so that their components can be found in the new tab
+const preloadQuery = computed(() => {
+  const { preload } = router.currentRoute.value.query
+  return preload ? { preload } : {}
+})
 
 const tree = computedAsync<ApiProductTree | null | undefined>(() => fetchProductTree(props.aasId), undefined)
 

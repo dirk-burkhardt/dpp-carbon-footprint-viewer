@@ -5,7 +5,8 @@ from __future__ import annotations
 from http import HTTPStatus
 from typing import Any, Optional
 
-from fastapi import APIRouter, Path, Query, Response
+import anyio
+from fastapi import APIRouter, Path, Query, Request, Response
 
 from ...estimates import EstimateParameters
 from ...services import ProductService
@@ -50,6 +51,17 @@ def supported_templates() -> dict[str, Any]:
             for f in data["families"]
         ],
     }
+
+
+@router.get(
+    "/statistics",
+    description="How often each submodel template occurs in the shells of the repository and in uploaded or linked "
+    "shells (recorded when loaded), supported and not supported",
+)
+async def statistics(request: Request, repo: Repository) -> dict[str, Any]:
+    store = getattr(request.app.state, "statistics_store", None)
+    external = store.shells() if store is not None else None
+    return await anyio.to_thread.run_sync(lambda: ProductService(repo).statistics(external))
 
 
 @router.get(

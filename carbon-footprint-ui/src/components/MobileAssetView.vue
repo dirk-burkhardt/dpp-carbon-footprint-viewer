@@ -1,10 +1,13 @@
 <script setup lang="ts">
 /**
- * Compact single asset view for small screens: name, totals, key figures, emissions per life cycle phase
+ * Compact single asset view for small screens: name, essential data (nameplate, technical data), then the
+ * carbon footprint with totals, key figures, emissions per life cycle phase
  * (declared and estimated) and the estimated phases. Components, simulation, maps and the detailed charts are
  * left to larger screens.
  */
 import { computed } from 'vue'
+import { computedAsync } from '@vueuse/core'
+import { fetchDetails, keyDataRows } from '@/lib/api/details'
 import { ComputerDesktopIcon } from '@heroicons/vue/24/outline'
 import type { loadFullAssetInfo } from '@/lib/util'
 import { grams } from '@/lib/util'
@@ -15,6 +18,9 @@ import { showEstimates, useEstimates } from '@/lib/estimates'
 import { showDesktopViewsAnyway } from '@/lib/viewport'
 
 const props = defineProps<{ info: Awaited<ReturnType<typeof loadFullAssetInfo>> }>()
+
+const details = computedAsync(() => fetchDetails(props.info.asset.id), null)
+const keyData = computed(() => keyDataRows(details.value, props.info.description?.assetKind))
 
 const carbon = computed(() => props.info.carbonTree ?? props.info.carbonFootprint)
 const totals = computed(() => [
@@ -40,6 +46,18 @@ const statusLabels = { estimated: 'estimated', declared: 'declared', missing: 'n
         </div>
       </div>
     </div>
+
+    <!-- Essential data from nameplate and technical data, then the carbon footprint -->
+    <section v-if="keyData.length">
+      <div class="grid grid-cols-[minmax(7rem,40%)_1fr] gap-x-4 gap-y-1 text-sm">
+        <template v-for="row in keyData" :key="row[0]">
+          <div class="opacity-70">{{ row[0] }}</div>
+          <div class="break-words min-w-0">{{ row[1] }}</div>
+        </template>
+      </div>
+    </section>
+    <hr class="border-base-300" />
+    <h2 class="text-lg">Carbon footprint</h2>
 
     <div v-if="carbon" class="grid grid-cols-3 gap-2">
       <div v-for="t of totals" :key="t.label" class="rounded-lg border border-base-300 px-2 py-2 text-center">

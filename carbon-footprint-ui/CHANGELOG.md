@@ -2,6 +2,22 @@
 
 Changes of the DPPviewer user interface, newest version first. Versions follow [Semantic Versioning](https://semver.org/), see the [README](README.md#versioning).
 
+## 1.15.3 – 2026-12-03
+
+- Data sheet: clicking a cell no longer copies its value
+
+## 1.15.2 – 2026-12-03
+
+- Mobile view: heading Carbon footprint no longer overlaps the totals; data sheet: separator row before the carbon footprint like for the further submodels
+
+## 1.15.1 – 2026-12-03
+
+- Statistics page shows how many shells were uploaded or linked
+
+## 1.15.0 – 2026-12-03
+
+- Page /statistics (not linked) with the most frequent supported and not supported submodels; ?url= opens a shell file directly; links to shell files hidden and ignored when disabled on the server; message when the upload storage is full; data sheet option Show combined calculation; components of the bill of materials open in a new tab; mobile view shows the essential data above the carbon footprint
+
 ## 1.14.2 – 2026-11-28
 
 - Breadcrumbs name the submodel tab (e.g. Nameplate, Bill of Materials) and show Carbon Footprint › Overview for the overview tab of the carbon footprint

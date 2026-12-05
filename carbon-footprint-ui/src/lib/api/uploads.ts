@@ -96,6 +96,21 @@ export async function fetchUploadLimits(): Promise<UploadLimits | null> {
   return limits?.enabled ? limits : null
 }
 
+export type ExternalLimits = { enabled: boolean, maxBytes: number }
+
+let externalRequest: Promise<ExternalLimits | null> | undefined
+
+/** Whether the API loads shells from links and up to which size; null if the API has no such endpoint */
+export function fetchExternalLimits(): Promise<ExternalLimits | null> {
+  externalRequest ??= request<ExternalLimits>('/external-shells').catch(() => null)
+  return externalRequest
+}
+
+/** Links to shell files are allowed unless the API reports them as disabled */
+export async function externalLinksAllowed(): Promise<boolean> {
+  return (await fetchExternalLimits())?.enabled ?? true
+}
+
 export async function uploadFile(file: File): Promise<Upload> {
   const upload = await request<Upload>(`/uploads?filename=${encodeURIComponent(file.name)}`, {
     method: 'POST',

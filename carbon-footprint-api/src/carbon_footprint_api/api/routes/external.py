@@ -13,6 +13,11 @@ from ..errors import ERROR_RESPONSE, ApiError
 router = APIRouter(tags=["External Shells"])
 
 
+@router.get("/external-shells", description="Whether shells may be loaded from a URL and the maximum file size")
+def get_external_limits(settings: AppSettings):
+    return {"enabled": settings.external_shells_enabled, "maxBytes": settings.external_max_bytes}
+
+
 @router.get(
     "/external-shells/{url}",
     description="Returns all Asset Administration Shells contained in an environment from a url. "

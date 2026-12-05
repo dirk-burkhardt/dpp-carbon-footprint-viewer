@@ -5,12 +5,12 @@
  * Die Assets kommen aus den Favoriten (Startseite).
  */
 import { useRoute } from 'vue-router'
-import { computed, inject, onUnmounted, type Ref, ref, watch } from 'vue'
+import { computed, inject, type Ref, ref, watch } from 'vue'
 import { computedAsync } from '@vueuse/core'
 import { sum } from 'lodash'
 import { ArrowTopRightOnSquareIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import { BackOnErrorHandler, currentLoadError } from '@/lib/BackOnErrorHandler'
-import { convertGrams, grams, loadFullAssetInfo, or, percent, simulationFromRoute } from '@/lib/util'
+import { grams, loadFullAssetInfo, or, percent, simulationFromRoute } from '@/lib/util'
 import { describeSource } from '@/lib/api/products'
 import { analyzeStructure, intensity, referenceLabels, referenceMeasure, type StructureAnalysis } from '@/lib/keyFigures'
 import { AssetIdMap } from '@/lib/AssetIdMap'
@@ -131,27 +131,12 @@ function removeRoute(index: number) {
   return { name: 'datasheet', params: { assets: routeAssets.value.filter((_, i) => i !== index) } };
 }
 
-// Kopieren eines Zellwerts per Klick
-const table = ref<HTMLTableElement>();
-const copyToastVisible = ref(false);
-let hideTimeout: number | undefined;
-const copyValue = ref("");
-const copyExplanation = ref("");
-function copyContent(event: MouseEvent) {
-  const cell = (event.target as HTMLElement).closest('td');
-  if (!cell || cell.classList.contains('no-copy')) {
-    return;
-  }
-  copyValue.value = cell.dataset.copy || cell.textContent?.trim() || "";
-  copyExplanation.value = cell.dataset.copyExplanation || "";
-  navigator.clipboard?.writeText(copyValue.value);
-  clearTimeout(hideTimeout);
-  copyToastVisible.value = true;
-  hideTimeout = window.setTimeout(() => { copyToastVisible.value = false; }, 1200);
-}
-onUnmounted(() => clearTimeout(hideTimeout));
 
+// The column with the sum of all assets can be hidden or shown first; shown last by default
+const showCombined = storageRef("showCombinedColumn", true);
 const pinCombined = storageRef("pinCombinedColumn", false);
+const showCombinedFirst = computed(() => showCombined.value && pinCombined.value && descriptions.value.length > 1);
+const showCombinedLast = computed(() => showCombined.value && !pinCombined.value && descriptions.value.length > 1);
 </script>
 
 <template>
@@ -163,17 +148,21 @@ const pinCombined = storageRef("pinCombinedColumn", false);
     <div v-if="infos === undefined" class="skeleton h-96 w-full"></div>
     <p v-else-if="infos.length === 0" class="py-8 text-center">No assets selected.</p>
     <div v-else class="overflow-auto overscroll-x-contain max-h-[calc(100vh-7rem)] border border-base-300 rounded-sm">
-      <table class="table table-sm table-pin-rows table-pin-cols table-data" ref="table" @click="copyContent">
+      <table class="table table-sm table-pin-rows table-pin-cols table-data">
         <thead>
           <tr class="bg-base-200">
             <th class="bg-base-200 align-bottom">
               <label class="flex items-center gap-2 font-normal text-xs cursor-pointer">
-                <input type="checkbox" class="checkbox checkbox-xs" v-model="pinCombined" />
+                <input type="checkbox" class="checkbox checkbox-xs" v-model="showCombined" />
+                Show combined calculation
+              </label>
+              <label class="flex items-center gap-2 font-normal text-xs mt-1" :class="showCombined ? 'cursor-pointer' : 'opacity-50'">
+                <input type="checkbox" class="checkbox checkbox-xs" v-model="pinCombined" :disabled="!showCombined" />
                 Show combined first
               </label>
             </th>
-            <td v-if="pinCombined && descriptions.length > 1" class="bg-base-200 align-top font-semibold">Combined</td>
-            <td v-for="(d, i) of descriptions" :key="d!.id" class="bg-base-200 align-top no-copy">
+            <td v-if="showCombinedFirst" class="bg-base-200 align-top font-semibold">Combined</td>
+            <td v-for="(d, i) of descriptions" :key="d!.id" class="bg-base-200 align-top">
               <div class="flex items-start gap-1">
                 <router-link
                   :to="{ name: 'visualization.single', params: { asset: encodeBase64(d!.globalAssetId) } }"
@@ -192,137 +181,123 @@ const pinCombined = storageRef("pinCombinedColumn", false);
                 <input class="input input-xs w-16 text-center" type="number" min="0" v-model.number="carbonMultipliers[i]" />
               </label>
             </td>
-            <td v-if="!pinCombined && descriptions.length > 1" class="bg-base-200 align-top font-semibold">Combined</td>
+            <td v-if="showCombinedLast" class="bg-base-200 align-top font-semibold">Combined</td>
           </tr>
         </thead>
         <tbody>
           <tr v-for="[name, key] of metaRows" :key="key">
             <th>{{ name }}</th>
-            <td v-if="pinCombined && descriptions.length > 1" class="no-copy"></td>
+            <td v-if="showCombinedFirst"></td>
             <td v-for="d of descriptions" :key="d.id">{{ d[key] }}</td>
-            <td v-if="!pinCombined && descriptions.length > 1" class="no-copy"></td>
+            <td v-if="showCombinedLast"></td>
           </tr>
           <tr>
             <th>Address</th>
-            <td v-if="pinCombined && descriptions.length > 1" class="no-copy"></td>
+            <td v-if="showCombinedFirst"></td>
             <td v-for="(a, i) of addresses" :key="i">{{ a && String(a) !== 'undefined' ? a : '' }}</td>
-            <td v-if="!pinCombined && descriptions.length > 1" class="no-copy"></td>
+            <td v-if="showCombinedLast"></td>
+          </tr>
+          <!-- Separator like those of the further submodels below -->
+          <tr>
+            <th class="bg-base-200 font-semibold pt-4">Carbon Footprint</th>
+            <td :colspan="descriptions.length + (showCombinedFirst || showCombinedLast ? 1 : 0)" class="bg-base-200"></td>
           </tr>
           <tr class="hover-with-before" v-for="[name, key] of carbonRows" :key="key">
             <th>{{ name }}</th>
             <td
-              v-if="pinCombined && descriptions.length > 1"
+              v-if="showCombinedFirst"
               class="font-semibold"
-              :data-copy="convertGrams(carbonSums[key], 'kg', 'g')"
-              data-copy-explanation="CO2eq in g"
             >{{ grams(carbonSums[key], "kg") }}</td>
             <td
               v-for="(c, i) of carbon"
               :key="i"
-              :data-copy="convertGrams(carbonValues[i][key], 'kg', 'g')"
-              data-copy-explanation="CO2eq in g"
-              :class="{ 'no-copy opacity-50 italic': !c }"
+              :class="{ 'opacity-50 italic': !c }"
               :style="`--bg-alpha: ${alpha(carbonValues[i][key], carbonMax[key])};`"
             >
               {{ c ? grams(carbonValues[i][key], "kg") : 'no data' }}
             </td>
             <td
-              v-if="!pinCombined && descriptions.length > 1"
+              v-if="showCombinedLast"
               class="font-semibold"
-              :data-copy="convertGrams(carbonSums[key], 'kg', 'g')"
-              data-copy-explanation="CO2eq in g"
             >{{ grams(carbonSums[key], "kg") }}</td>
           </tr>
           <tr>
             <th>Covered Life Cycle Phases</th>
-            <td v-if="pinCombined && descriptions.length > 1">{{ LifeCyclePhases.merged(...carbon.map(c => c?.coveredLifeCyclePhases).filter(x => x !== undefined) as LifeCyclePhases[]) }}</td>
-            <td v-for="(c, i) of carbon" :key="i" :class="{ 'no-copy opacity-50 italic': !c }">{{ c ? or(c.coveredLifeCyclePhases, () => (c instanceof CarbonTree ? `${c.byChildrenCoveredLifeCyclePhases} (from its components)` : undefined)) : 'no carbon footprint data' }}</td>
-            <td v-if="!pinCombined && descriptions.length > 1">{{ LifeCyclePhases.merged(...carbon.map(c => c?.coveredLifeCyclePhases).filter(x => x !== undefined) as LifeCyclePhases[]) }}</td>
+            <td v-if="showCombinedFirst">{{ LifeCyclePhases.merged(...carbon.map(c => c?.coveredLifeCyclePhases).filter(x => x !== undefined) as LifeCyclePhases[]) }}</td>
+            <td v-for="(c, i) of carbon" :key="i" :class="{ 'opacity-50 italic': !c }">{{ c ? or(c.coveredLifeCyclePhases, () => (c instanceof CarbonTree ? `${c.byChildrenCoveredLifeCyclePhases} (from its components)` : undefined)) : 'no carbon footprint data' }}</td>
+            <td v-if="showCombinedLast">{{ LifeCyclePhases.merged(...carbon.map(c => c?.coveredLifeCyclePhases).filter(x => x !== undefined) as LifeCyclePhases[]) }}</td>
           </tr>
           <template v-for="r of referenceRows" :key="r.quantity">
             <tr>
               <th>{{ r.label }}</th>
-              <td v-if="pinCombined && descriptions.length > 1" class="no-copy"></td>
-              <td v-for="(m, i) of r.measures" :key="i" :title="m ? describeSource(m) : undefined" :data-copy="m ? m.value : ''">
+              <td v-if="showCombinedFirst"></td>
+              <td v-for="(m, i) of r.measures" :key="i" :title="m ? describeSource(m) : undefined">
                 {{ m ? `${Math.round(m.value * 1000) / 1000} ${m.unit}` : '' }}
               </td>
-              <td v-if="!pinCombined && descriptions.length > 1" class="no-copy"></td>
+              <td v-if="showCombinedLast"></td>
             </tr>
             <tr>
               <th>{{ r.intensityLabel }}</th>
-              <td v-if="pinCombined && descriptions.length > 1" class="no-copy"></td>
+              <td v-if="showCombinedFirst"></td>
               <td
                 v-for="(v, i) of r.intensities"
                 :key="i"
-                :data-copy="v !== undefined ? convertGrams(v, 'kg', 'g') : ''"
-                :data-copy-explanation="`CO2eq in g ${referenceLabels[r.quantity].per}`"
               >{{ v !== undefined ? grams(v, 'kg') : '' }}</td>
-              <td v-if="!pinCombined && descriptions.length > 1" class="no-copy"></td>
+              <td v-if="showCombinedLast"></td>
             </tr>
           </template>
           <template v-if="structures.some(Boolean)">
             <tr>
               <th title="Product emissions of the asset itself compared with those of its components">Own manufacturing</th>
-              <td v-if="pinCombined && descriptions.length > 1" class="no-copy"></td>
+              <td v-if="showCombinedFirst"></td>
               <td v-for="(s, i) of structures" :key="i">{{ ownShare(s) }}</td>
-              <td v-if="!pinCombined && descriptions.length > 1" class="no-copy"></td>
+              <td v-if="showCombinedLast"></td>
             </tr>
             <tr>
               <th title="Components at the lowest level of the product structure that provide an own carbon footprint">Data coverage of components</th>
-              <td v-if="pinCombined && descriptions.length > 1" class="no-copy"></td>
+              <td v-if="showCombinedFirst"></td>
               <td v-for="(s, i) of structures" :key="i">
                 {{ s ? `${s.coverage !== undefined ? percent(s.coverage) : 'none'} (${s.leafComponentsWithFootprint} of ${s.leafComponents})` : '' }}
               </td>
-              <td v-if="!pinCombined && descriptions.length > 1" class="no-copy"></td>
+              <td v-if="showCombinedLast"></td>
             </tr>
           </template>
           <tr v-for="phase of availableCo2eqPhases" :key="phase" class="hover-with-before">
             <th>{{ phase }}</th>
             <td
-              v-if="pinCombined && descriptions.length > 1"
+              v-if="showCombinedFirst"
               class="font-semibold"
-              :data-copy="convertGrams(co2eqPhaseSums[phase], 'kg', 'g')"
-              data-copy-explanation="CO2eq in g"
             >{{ grams(co2eqPhaseSums[phase], "kg") }}</td>
             <td
               v-for="(c, i) of co2eqByPhases"
               :key="i"
-              :data-copy="c[phase] ? convertGrams(c[phase], 'kg', 'g') : ''"
-              data-copy-explanation="CO2eq in g"
               :style="`--bg-alpha: ${alpha(c[phase], co2eqPhaseMax[phase])};`"
             >
               {{ c[phase] ? grams(c[phase], "kg") : '' }}
             </td>
             <td
-              v-if="!pinCombined && descriptions.length > 1"
+              v-if="showCombinedLast"
               class="font-semibold"
-              :data-copy="convertGrams(co2eqPhaseSums[phase], 'kg', 'g')"
-              data-copy-explanation="CO2eq in g"
             >{{ grams(co2eqPhaseSums[phase], "kg") }}</td>
           </tr>
           <!-- Further submodels: rows that at least two of the compared shells state -->
           <template v-for="section of furtherSections" :key="section.title">
             <tr>
               <th class="bg-base-200 font-semibold pt-4">{{ section.title }}</th>
-              <td :colspan="descriptions.length + (descriptions.length > 1 ? 1 : 0)" class="bg-base-200 no-copy"></td>
+              <td :colspan="descriptions.length + (showCombinedFirst || showCombinedLast ? 1 : 0)" class="bg-base-200"></td>
             </tr>
             <tr v-for="row of section.rows" :key="row.key">
               <th class="font-normal">{{ row.label }}</th>
-              <td v-if="pinCombined && descriptions.length > 1" class="no-copy"></td>
-              <td v-for="(v, i) of row.values" :key="i" :class="{ 'no-copy': v === undefined }" class="whitespace-pre-line">{{ v ?? '' }}</td>
-              <td v-if="!pinCombined && descriptions.length > 1" class="no-copy"></td>
+              <td v-if="showCombinedFirst"></td>
+              <td v-for="(v, i) of row.values" :key="i" class="whitespace-pre-line">{{ v ?? '' }}</td>
+              <td v-if="showCombinedLast"></td>
             </tr>
           </template>
         </tbody>
       </table>
     </div>
     <p v-if="infos && infos.length" class="text-xs opacity-60 mt-2">
-      Click a cell to copy its value. Values are multiplied with the units of each asset.
+      Values are multiplied with the units of each asset.
     </p>
-  </div>
-  <div class="toast toast-start z-50" v-show="copyToastVisible">
-    <div class="alert alert-info py-2">
-      <span>Copied <code>{{ copyValue }}</code><span v-if="copyExplanation"> ({{ copyExplanation }})</span></span>
-    </div>
   </div>
 </template>

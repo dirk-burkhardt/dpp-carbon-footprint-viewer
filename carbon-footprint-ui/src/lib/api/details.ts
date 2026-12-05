@@ -517,3 +517,25 @@ export function comparisonSections(perShell: ComparableData[], minShells: number
     return { title, rows }
   }).filter((section) => section.rows.length)
 }
+
+/** Essential data of a product for the overviews: nameplate first, technical data adds what it does not state */
+export function keyDataRows(details: ApiDetails | null | undefined, assetKind?: string | null): [string, string][] {
+  const nameplate = details?.nameplate
+  const technical = details?.technicalData[0]
+  const rows: [string, string | null | undefined][] = [
+    ['Manufacturer', nameplate?.manufacturerName ?? technical?.manufacturerName],
+    ['Product designation', nameplate?.productDesignation ?? technical?.productDesignation],
+    ['Product family', nameplate?.productFamily],
+    ['Article number', technical?.articleNumber],
+    ['Order code', technical?.orderCode],
+    ['Serial number', nameplate?.serialNumber],
+    ['Year of construction', nameplate?.yearOfConstruction],
+    ['Country of origin', nameplate?.countryOfOrigin],
+    ...(technical?.classifications ?? []).map((c): [string, string] => [
+      `Classification ${[c.system, c.version].filter(Boolean).join(' ')}`,
+      [c.classId, c.className].filter(Boolean).join(' ')
+    ]),
+    ['Kind', assetKind],
+  ]
+  return rows.filter((row): row is [string, string] => !!row[1])
+}

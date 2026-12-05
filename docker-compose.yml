@@ -26,18 +26,20 @@ services:
     build:
       context: ./carbon-footprint-api
       args:
-        VERSION: "4.11.0"
-    image: dppviewer-api:4.11.0
+        VERSION: "4.13.0"
+    image: dppviewer-api:4.13.0
     environment:
       CFA_AASX: /opt/repo/*.aasx
       CFA_LOG_LEVEL: ${API_LOG_LEVEL:-INFO}
       CFA_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       CFA_EXTERNAL_SHELLS_ENABLED: ${API_EXTERNAL_SHELLS_ENABLED:-true}
+      CFA_EXTERNAL_MAX_MB: ${EXTERNAL_MAX_MB:-60}
       # Uploaded files are stored in repo/uploads and deleted after expiry and on every restart
       CFA_UPLOADS_ENABLED: ${UPLOADS_ENABLED:-true}
       CFA_UPLOAD_DIR: /opt/repo/uploads
       CFA_UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-25}
       CFA_UPLOAD_TTL_HOURS: ${UPLOAD_TTL_HOURS:-3}
+      CFA_UPLOAD_MAX_TOTAL_GB: ${UPLOAD_MAX_TOTAL_GB:-10}
       # The API is only reachable through the UI container, whose forwarding headers are trusted
       CFA_FORWARDED_ALLOW_IPS: "*"
     volumes:
@@ -57,8 +59,8 @@ services:
     build:
       context: ./carbon-footprint-ui
       args:
-        VERSION: "1.14.2"
-    image: dppviewer-ui:1.14.2
+        VERSION: "1.15.3"
+    image: dppviewer-ui:1.15.3
     depends_on:
       api:
         condition: service_healthy

@@ -17,7 +17,14 @@ from .api.routes import build_api_router, health, licenses
 from .api.static import install_static_files
 from .config import Settings
 from .repository import AssetRepository, InMemoryAssetRepository
-from .services import ExternalShellService, HiddenShellLeases, UploadService
+from .services import (
+    ExternalShellService,
+    HiddenShellLeases,
+    ProductService,
+    SubmodelStatisticsStore,
+    UploadService,
+    statistics,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,12 +39,19 @@ def create_app(settings: Optional[Settings] = None, repository: Optional[AssetRe
     load_files = repository is None
     repo: AssetRepository = repository or InMemoryAssetRepository(settings.max_entry_bytes)
 
-    leases = HiddenShellLeases(repo)
+    # Submodels of uploaded and linked shells are recorded for the statistics (persisted next to the uploads)
+    statistics_file = settings.statistics_file or (
+        settings.upload_dir / statistics.FILE_NAME if settings.upload_dir is not None else None
+    )
+    statistics_store = SubmodelStatisticsStore(statistics_file)
+    product_service = ProductService(repo)
+    leases = HiddenShellLeases(repo, on_acquire=statistics.recorder(statistics_store, product_service.templates))
     uploads = UploadService(
         repo,
         max_bytes=settings.upload_max_bytes,
         ttl_seconds=settings.upload_ttl_seconds,
         max_uploads=settings.upload_max_count,
+        max_total_bytes=settings.upload_max_total_bytes,
         leases=leases,
         directory=settings.upload_dir,
     )
@@ -74,6 +88,8 @@ def create_app(settings: Optional[Settings] = None, repository: Optional[AssetRe
         ttl_seconds=settings.upload_ttl_seconds,
     )
     app.state.upload_service = uploads
+    app.state.statistics_store = statistics_store
+    app.state.leases = leases
 
     app.include_router(health.router)
     app.include_router(licenses.router)

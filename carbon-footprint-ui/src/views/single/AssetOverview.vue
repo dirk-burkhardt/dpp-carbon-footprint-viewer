@@ -71,7 +71,7 @@ import { grams, type loadFullAssetInfo } from '@/lib/util'
 import AddressMap from '@/components/AddressMap.vue'
 import AssetThumbnail from '@/components/AssetThumbnail.vue'
 import { externalServicesAllowed, openConsentDialog } from '@/lib/consent'
-import { fetchDetails } from '@/lib/api/details'
+import { fetchDetails, keyDataRows } from '@/lib/api/details'
 
 const props = defineProps<{ info: Awaited<ReturnType<typeof loadFullAssetInfo>> }>()
 const route = useRoute()
@@ -88,25 +88,5 @@ const co2eq = computed(() => props.info.carbonTree?.totalCo2eq ?? props.info.car
 const documentCount = computed(() =>
   (details.value?.documentation ?? []).reduce((sum, submodel) => sum + submodel.documents.length, 0))
 
-// Nameplate first; technical data adds what the nameplate does not state
-const keyData = computed(() => {
-  const nameplate = details.value?.nameplate
-  const technical = details.value?.technicalData[0]
-  const rows: [string, string | null | undefined][] = [
-    ['Manufacturer', nameplate?.manufacturerName ?? technical?.manufacturerName],
-    ['Product designation', nameplate?.productDesignation ?? technical?.productDesignation],
-    ['Product family', nameplate?.productFamily],
-    ['Article number', technical?.articleNumber],
-    ['Order code', technical?.orderCode],
-    ['Serial number', nameplate?.serialNumber],
-    ['Year of construction', nameplate?.yearOfConstruction],
-    ['Country of origin', nameplate?.countryOfOrigin],
-    ...(technical?.classifications ?? []).map((c): [string, string] => [
-      `Classification ${[c.system, c.version].filter(Boolean).join(' ')}`,
-      [c.classId, c.className].filter(Boolean).join(' ')
-    ]),
-    ['Kind', props.info.description?.assetKind],
-  ]
-  return rows.filter((row): row is [string, string] => !!row[1])
-})
+const keyData = computed(() => keyDataRows(details.value, props.info.description?.assetKind))
 </script>

@@ -38,11 +38,13 @@ command line takes precedence.
 | `--logLevel INFO` | `CFA_LOG_LEVEL` | Log level |
 | `--noDocs` | `CFA_DOCS_ENABLED=false` | Disable Swagger |
 | `--noExternalShells` | `CFA_EXTERNAL_SHELLS_ENABLED=false` | Disable loading files from URLs |
-| | `CFA_EXTERNAL_MAX_BYTES` | Maximum size of downloaded files (default 50 MiB) |
+| | `CFA_EXTERNAL_MAX_MB` | Maximum size of downloaded files in MB, larger files are not processed (default 60) |
 | | `CFA_EXTERNAL_TIMEOUT_SECONDS` | Timeout for downloads (default 30 s) |
 | | `CFA_EXTERNAL_MAX_CACHED` | Maximum number of remembered downloaded files (default 50) |
 | `--noUploads` | `CFA_UPLOADS_ENABLED=false` | Disable uploads |
 | `--uploadMaxMb` | `CFA_UPLOAD_MAX_MB` | Maximum size of an uploaded file in MB (default 25) |
+| | `CFA_STATISTICS_FILE` | File in which the submodels of uploaded and linked shells are recorded for the statistics (default `submodel-statistics.json` in `CFA_UPLOAD_DIR`, without it only in memory) |
+| | `CFA_UPLOAD_MAX_TOTAL_GB` | Maximum size of all stored uploads together in GB (default 10); further uploads get 507 until older ones expire |
 | `--uploadTtlHours` | `CFA_UPLOAD_TTL_HOURS` | Hours after which an upload is deleted (default 3) |
 | `--uploadDir` | `CFA_UPLOAD_DIR` | Folder for uploaded files, e.g. `../repo/uploads` (default: memory only). Uploads of earlier runs are deleted there on startup, other files are left untouched |
 | | `CFA_UPLOAD_MAX_COUNT` | Maximum number of uploads kept at the same time, the oldest are removed (default 20) |
@@ -78,6 +80,8 @@ command line takes precedence.
 | `GET /api/v4/products/{id}/details` | Everything together: templates, nameplate, technical data, documents, maintenance |
 | `GET /api/v4/concept-descriptions/{cdId}` | ConceptDescription from the loaded files (IRDIs also with another version suffix) |
 | `GET /api/v4/products/{id}/tree` | Product tree across all shells (Hierarchical Structures) with nameplate and footprint |
+| `GET /api/v4/products/statistics` | How often each submodel template occurs in the shells of the repository and in uploaded or linked shells, supported and not supported |
+| `GET /api/v4/external-shells` | Whether loading from URLs is enabled and the maximum file size |
 | `GET /api/v4/products/{id}/files/{smId}?path=` | File of the AASX package that an element of the submodel refers to (documents of Handover Documentation, images of Technical Data); other files of the package are not served |
 | `GET /api/v4/search?q=…` | Full-text search in all shells and submodels (idShorts, values, texts); per shell the first matches (`max_matches`, default 3) and their total number. Downloaded shells only with `include={id}` |
 | `GET /api/health` | Status, version and number of shells |

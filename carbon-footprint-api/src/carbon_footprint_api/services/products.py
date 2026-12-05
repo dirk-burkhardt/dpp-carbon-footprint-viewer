@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 from ..aas.model import AasObject
 from ..estimates import EstimateParameters, estimate
@@ -10,6 +10,7 @@ from ..repository import AssetRepository
 from ..submodels import (
     Hierarchy,
     Semantics,
+    catalog,
     derive_indicators,
     detect,
     parse_carbon_footprint,
@@ -35,6 +36,7 @@ from ..submodels.models import (
     TechnicalData,
     TemplateInfo,
 )
+from .statistics import shell_key
 
 MAX_DEPTH = 64
 
@@ -55,6 +57,59 @@ class ProductService:
 
     def templates(self, shell_id: str) -> list[TemplateInfo]:
         return [detect(sm) for sm in self._submodels(shell_id)]
+
+    def statistics(self, external: Optional[dict[str, list[TemplateInfo]]] = None) -> dict[str, Any]:
+        """How often the submodels occur in the shells of the repository and in uploaded or linked shells
+        (``external``, by hash of the shell id; shells also in the repository count once): supported templates per
+        family, the others per semantic ID with the names they are given."""
+        repo_ids = [d["id"] for d in self._repo.shell_descriptors()]
+        repo_keys = {shell_key(i) for i in repo_ids}
+        sources: list[tuple[list[TemplateInfo], bool]] = [(self.templates(i), False) for i in repo_ids]
+        sources += [(t, True) for key, t in (external or {}).items() if key not in repo_keys]
+        families = {f["key"]: f for f in catalog()["families"]}
+        supported: dict[str, dict[str, Any]] = {}
+        unsupported: dict[str, dict[str, Any]] = {}
+        for templates, is_external in sources:
+            seen: set[str] = set()
+            for info in templates:
+                if info.family and info.parsing == "full":
+                    key = info.family
+                    entry = supported.setdefault(
+                        key, {"family": key, "name": families.get(key, {}).get("name", info.name),
+                              "idta": families.get(key, {}).get("idta", info.idta), "shells": 0,
+                              "externalShells": 0, "submodels": 0,
+                              "emptyTemplates": 0, "versions": {}}
+                    )
+                    if info.isTemplate:
+                        entry["emptyTemplates"] += 1
+                    if info.version:
+                        entry["versions"][info.version] = entry["versions"].get(info.version, 0) + 1
+                else:
+                    key = info.semanticId or f"idShort:{info.idShort}"
+                    entry = unsupported.setdefault(
+                        key, {"semanticId": info.semanticId, "names": {}, "template": info.name, "shells": 0,
+                              "externalShells": 0, "submodels": 0}
+                    )
+                    if info.idShort:
+                        entry["names"][info.idShort] = entry["names"].get(info.idShort, 0) + 1
+                entry["submodels"] += 1
+                if key not in seen:
+                    seen.add(key)
+                    entry["shells"] += 1
+                    entry["externalShells"] += is_external
+
+        def ranked(entries: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+            return sorted(entries.values(), key=lambda e: (-e["shells"], -e["submodels"]))
+
+        for entry in unsupported.values():
+            entry["names"] = [name for name, _ in sorted(entry["names"].items(), key=lambda item: -item[1])]
+        external_count = sum(1 for _, is_external in sources if is_external)
+        return {
+            "shells": len(sources),
+            "externalShells": external_count,
+            "supported": ranked(supported),
+            "unsupported": ranked(unsupported),
+        }
 
     def _semantics(self) -> Semantics:
         return Semantics(getattr(self._repo, "get_concept_description", None))

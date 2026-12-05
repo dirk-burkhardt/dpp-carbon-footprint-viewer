@@ -2,6 +2,14 @@
 
 Changes of the Carbon Footprint API, newest version first. Versions follow [Semantic Versioning](https://semver.org/), see the [README](README.md#versioning).
 
+## 4.13.0 – 2026-12-03
+
+- Statistics also count the submodels of uploaded and linked shells: recorded when loaded (templates only, shell identified by a hash), kept in submodel-statistics.json next to the uploads (CFA_STATISTICS_FILE)
+
+## 4.12.0 – 2026-12-03
+
+- Total limit for stored uploads (CFA_UPLOAD_MAX_TOTAL_GB, default 10 GB, 507 when full); maximum size of files loaded from URLs now in MB (CFA_EXTERNAL_MAX_MB, default 60, was 50 MiB); new endpoints GET /external-shells (enabled, maximum size) and GET /products/statistics (submodels of the repository, supported and not supported)
+
 ## 4.11.0 – 2026-11-28
 
 - New endpoint GET /products/{id}/files/{smId}?path=: files of the package referenced by a submodel (e.g. documents of Handover Documentation)

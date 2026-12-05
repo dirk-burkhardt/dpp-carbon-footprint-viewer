@@ -7,7 +7,8 @@ shell (same ``id``), so a shell must only be removed from the repository once no
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from typing import Optional
 
 from ..repository import AssetRepository
 
@@ -15,15 +16,22 @@ from ..repository import AssetRepository
 class HiddenShellLeases:
     """Reference counting of hidden shells per owner (a download URL or an upload token)."""
 
-    def __init__(self, repository: AssetRepository) -> None:
+    def __init__(
+        self, repository: AssetRepository, on_acquire: Optional[Callable[[list[str]], None]] = None
+    ) -> None:
         self._repository = repository
+        # Called with the shells of every new upload or download (e.g. for the statistics)
+        self._on_acquire = on_acquire
         self._owners: dict[str, list[str]] = {}
         self._lock = threading.Lock()
 
-    def acquire(self, owner: str, shell_ids: Iterable[str]) -> None:
+    def acquire(self, owner: str, shell_ids: Iterable[str], notify: bool = True) -> None:
         """Registers ``shell_ids`` as used by ``owner`` (replaces an earlier registration of the same owner)."""
+        ids = list(dict.fromkeys(shell_ids))
         with self._lock:
-            self._owners[owner] = list(dict.fromkeys(shell_ids))
+            self._owners[owner] = ids
+        if notify and self._on_acquire is not None:
+            self._on_acquire(ids)
 
     def release(self, owner: str) -> None:
         """Forgets ``owner`` and removes its hidden shells that no other owner still uses."""

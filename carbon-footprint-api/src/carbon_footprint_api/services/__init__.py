@@ -3,6 +3,7 @@
 from .external import ExternalDownloadError, ExternalShellService
 from .leases import HiddenShellLeases
 from .products import ProductService
+from .statistics import SubmodelStatisticsStore
 from .uploads import Upload, UploadError, UploadService
 
 __all__ = [
@@ -10,6 +11,7 @@ __all__ = [
     "ExternalShellService",
     "HiddenShellLeases",
     "ProductService",
+    "SubmodelStatisticsStore",
     "Upload",
     "UploadError",
     "UploadService",

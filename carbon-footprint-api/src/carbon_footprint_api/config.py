@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     external_allow_private_networks: bool = Field(
         False, description="Downloads aus privaten Netzen und von localhost erlauben (nur für Tests)"
     )
-    external_max_bytes: int = Field(50 * MiB, gt=0)
+    external_max_mb: float = Field(60.0, gt=0, description="Max. Größe einer über eine URL geladenen Datei in MB")
     external_timeout_seconds: float = Field(30.0, gt=0)
     external_max_cached: int = Field(50, ge=1, description="Max. Anzahl gemerkter heruntergeladener Dateien")
 
@@ -63,9 +63,23 @@ class Settings(BaseSettings):
     upload_max_mb: float = Field(25.0, gt=0, description="Max. Größe einer hochgeladenen Datei in MB")
     upload_ttl_hours: float = Field(3.0, gt=0, description="Stunden, nach denen ein Upload gelöscht wird")
     upload_max_count: int = Field(20, ge=1, description="Max. Anzahl gleichzeitig gespeicherter Uploads")
+    upload_max_total_gb: float = Field(
+        10.0, gt=0, description="Max. Größe aller gespeicherten Uploads zusammen in GB (schützt den Datenträger)"
+    )
+    statistics_file: Optional[Path] = Field(
+        None, description="Datei für die Submodel-Statistik externer Shells; leer = im Upload-Ordner, sonst nur im RAM"
+    )
     upload_dir: Optional[Path] = Field(
         None, description="Ordner für hochgeladene Dateien (z. B. repo/uploads); leer = nur Arbeitsspeicher"
     )
+
+    @property
+    def external_max_bytes(self) -> int:
+        return int(self.external_max_mb * MiB)
+
+    @property
+    def upload_max_total_bytes(self) -> int:
+        return int(self.upload_max_total_gb * 1024 * MiB)
 
     @property
     def upload_max_bytes(self) -> int:
